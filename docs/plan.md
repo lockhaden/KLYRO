@@ -1,12 +1,12 @@
-# KLYRO plan
+# Tacticians Arena plan
 
 The full Phase 0 write-up (audit, gap analysis, architecture, backlog and development plan) lives in the project's planning doc. This file keeps the parts the code depends on.
 
 ## Starting point
 
-There is no existing code. Tacticians Arena runs TFT Solo and Double Up events with Discord, Google Forms and Google Sheets. KLYRO replaces that manual workflow first, then grows into LoL, teams, leagues and organizer subscriptions.
+There is no existing code. The Tacticians Arena community runs TFT Solo and Double Up events with Discord, Google Forms and Google Sheets. The platform replaces that manual workflow first, then grows into LoL, teams, leagues and organizer subscriptions.
 
-Tacticians Arena practices the platform must support from day one:
+Tacticians Arena community practices the platform must support from day one:
 
 - Double Up: two players register together and share one placement.
 - Points-based TFT scoring across multiple rounds.
@@ -32,5 +32,5 @@ Epics are listed in [backlog.md](backlog.md).
 
 - Final TFT format (64 to 64 to 32 to 16 to 8 is a draft), points per placement, tiebreakers.
 - Team size and budget.
-- Whether other organizers can use KLYRO during the MVP.
+- Whether organizers outside the Tacticians Arena community can use the platform during the MVP.
 - Attendance target for the Phase 2 gate.

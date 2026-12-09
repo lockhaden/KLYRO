@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
-import { healthResponseSchema } from '@klyro/contracts';
+import { healthResponseSchema } from '@tacticians-arena/contracts';
 import { HealthController } from './health.controller';
 
 describe('HealthController', () => {

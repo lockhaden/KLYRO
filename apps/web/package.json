@@ -1,8 +1,8 @@
 {
-  "name": "@klyro/web",
+  "name": "@tacticians-arena/web",
   "version": "0.0.0",
   "private": true,
-  "description": "KLYRO web app: player, team, organizer and admin experiences.",
+  "description": "Tacticians Arena web app: player, team, organizer and admin experiences.",
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@klyro/ui": "workspace:*",
+    "@tacticians-arena/ui": "workspace:*",
     "next": "^16.5.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"

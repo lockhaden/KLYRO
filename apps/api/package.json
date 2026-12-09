@@ -1,8 +1,8 @@
 {
-  "name": "@klyro/api",
+  "name": "@tacticians-arena/api",
   "version": "0.0.0",
   "private": true,
-  "description": "KLYRO HTTP API: NestJS modular monolith, one module per domain.",
+  "description": "Tacticians Arena HTTP API: NestJS modular monolith, one module per domain.",
   "type": "commonjs",
   "main": "./dist/main.js",
   "scripts": {
@@ -13,8 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@klyro/contracts": "workspace:*",
-    "@klyro/engine": "workspace:*",
+    "@tacticians-arena/contracts": "workspace:*",
+    "@tacticians-arena/engine": "workspace:*",
     "@nestjs/common": "^12.6.0",
     "@nestjs/core": "^12.6.0",
     "@nestjs/platform-express": "^12.6.0",

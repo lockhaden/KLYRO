@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ['@klyro/ui'],
+  transpilePackages: ['@tacticians-arena/ui'],
 };
 
 export default nextConfig;

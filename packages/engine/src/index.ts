@@ -1,5 +1,5 @@
 /**
- * KLYRO competition engine.
+ * Tacticians Arena competition engine.
  *
  * Pure, deterministic TypeScript: no database, network or clock access.
  * Formats, pairing, scoring, tiebreakers and standings live here so they can be
@@ -11,7 +11,7 @@
 /** Bumped whenever scoring or standings logic changes; stored with every standings snapshot. */
 export const ENGINE_VERSION = '0.0.0';
 
-/** Games KLYRO supports through game adapters. */
+/** Games Tacticians Arena supports through game adapters. */
 export const SUPPORTED_GAMES = ['lol', 'tft'] as const;
 export type GameId = (typeof SUPPORTED_GAMES)[number];
 

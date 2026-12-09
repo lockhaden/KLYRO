@@ -1,6 +1,6 @@
 # Architecture
 
-KLYRO is a TypeScript modular monolith: one Next.js web app, one NestJS API, and a worker that runs the same NestJS modules for background jobs.
+Tacticians Arena is a TypeScript modular monolith: one Next.js web app, one NestJS API, and a worker that runs the same NestJS modules for background jobs.
 
 ## Domain modules (API)
 

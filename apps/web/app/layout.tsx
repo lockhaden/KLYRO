@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'KLYRO',
+  title: 'Tacticians Arena',
   description: 'Compete Beyond Ranked. Tournaments and leagues for League of Legends and TFT.',
 };
 

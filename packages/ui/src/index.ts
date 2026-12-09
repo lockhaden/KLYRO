@@ -1,4 +1,4 @@
-/** KLYRO brand palette (working brand; see docs/brand.md). Mirrors src/tokens.css. */
+/** Tacticians Arena brand palette (see docs/brand.md). Mirrors src/tokens.css. */
 export const colors = {
   background: '#0B0B12',
   surface: '#14141E',

@@ -4,7 +4,7 @@ Date: 2026-12-09. Status: accepted.
 
 ## Context
 
-KLYRO starts with no code and a small team. It needs a web app, an API, background jobs and a competition engine shared by two games.
+Tacticians Arena starts with no code and a small team. It needs a web app, an API, background jobs and a competition engine shared by two games.
 
 ## Decision
 

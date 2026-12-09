@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import '@klyro/ui/tokens.css';
+@import '@tacticians-arena/ui/tokens.css';
 
 html {
   color-scheme: dark;

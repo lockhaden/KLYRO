@@ -21,4 +21,4 @@ Sizes assume one experienced full-stack developer: S under 1 week, M 1 to 3, L 3
 | E15 | Competition points, achievements, leaderboards, statistics                                                | P2       | M    | E4, E14                |
 | E16 | Business and admin: subscriptions, billing, admin console, moderation, audit views                        | P2       | L    | E2, legal entity       |
 
-External items to start early: Riot Developer Portal product registration and production key, KLYRO trademark and domain check, legal entity and payments account, privacy policy and terms.
+External items to start early: Riot Developer Portal product registration and production key, Tacticians Arena trademark and domain check, legal entity and payments account, privacy policy and terms.

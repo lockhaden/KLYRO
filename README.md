@@ -1,8 +1,8 @@
-# KLYRO
+# Tacticians Arena
 
-**Compete Beyond Ranked.** KLYRO is a competition platform for League of Legends and Teamfight Tactics: tournaments, leagues, teams, organizations and verified competitive history.
+**Compete Beyond Ranked.** Tacticians Arena is a competition platform for League of Legends and Teamfight Tactics: tournaments, leagues, teams, organizations and verified competitive history.
 
-Tacticians Arena, a TFT community brand, is the first organizer that will run its events on KLYRO.
+The Tacticians Arena TFT community is the first organizer that will run its events on the platform.
 
 > Status: repository scaffold only. No product features are implemented yet. See [docs/plan.md](docs/plan.md).
 
@@ -59,7 +59,7 @@ Check the API: `curl localhost:4000/v1/health`.
 
 ## Ground rules
 
-- KLYRO measures competition results only. It never shows or computes an alternative to Riot's ranked rating (no MMR or ELO).
+- Tacticians Arena measures competition results only. It never shows or computes an alternative to Riot's ranked rating (no MMR or ELO).
 - No betting or gambling features.
 - Every competition must be runnable without Riot API access, with manual result verification.
 - Standings are always recomputed from verified results.
