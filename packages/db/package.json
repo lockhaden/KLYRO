@@ -1,0 +1,15 @@
+{
+  "name": "@klyro/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prisma schema and migrations for PostgreSQL.",
+  "scripts": {
+    "validate": "prisma validate",
+    "generate": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy"
+  },
+  "devDependencies": {
+    "prisma": "7.10.1"
+  }
+}

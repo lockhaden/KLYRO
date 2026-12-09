@@ -1,0 +1,24 @@
+{
+  "name": "klyro",
+  "private": true,
+  "description": "KLYRO: competition platform for League of Legends and Teamfight Tactics. Compete Beyond Ranked.",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d postgres redis",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "prettier": "^3.0.0",
+    "turbo": "^2.11.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import '@klyro/ui/tokens.css';
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+}

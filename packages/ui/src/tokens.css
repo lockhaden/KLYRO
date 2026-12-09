@@ -1,0 +1,13 @@
+/* KLYRO design tokens for Tailwind v4. Import after `@import "tailwindcss";`. */
+@theme {
+  --color-background: #0b0b12;
+  --color-surface: #14141e;
+  --color-surface-elevated: #1c1b29;
+  --color-primary: #8b5cf6;
+  --color-secondary: #3b82f6;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-foreground: #f8fafc;
+  --color-muted: #a1a1aa;
+  --color-border: #292938;
+}
