@@ -24,6 +24,8 @@ The repository is private, so the images are private too. On the server, log in 
 echo <token> | docker login ghcr.io -u <github-username> --password-stdin
 ```
 
+Releases can also be made by hand on GitHub (Releases, Draft a new release, new tag on `main`); the workflow then builds the images and fills in the notes if they are empty.
+
 Or build on the server from source instead (slower, no token needed): add `--build` to the `up` command below.
 
 ## First deployment
