@@ -10,6 +10,8 @@ export interface AppConfig {
   throttle: boolean;
   /** Express 'trust proxy' setting. */
   trustProxy: string | boolean;
+  /** Riot API key. Without one, Riot features fall back to manual steps. */
+  riotApiKey: string | null;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -32,5 +34,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     },
     throttle: env.THROTTLE !== 'off',
     trustProxy: env.TRUST_PROXY ?? 'loopback',
+    riotApiKey: env.RIOT_API_KEY || null,
   };
 }

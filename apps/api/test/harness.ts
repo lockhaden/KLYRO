@@ -1,11 +1,14 @@
 import 'reflect-metadata';
-import { NestFactory } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createPrismaClient, type PrismaClient } from '@tacticians-arena/db';
 import { AppModule } from '../src/app.module';
 import { loadConfig, type AppConfig } from '../src/config';
 import { MAILER, type MemoryMailer } from '../src/mail/mailer';
 import { configureApp } from '../src/setup';
+import { RIOT_CLIENT, type RiotClient } from '../src/riot/riot-client';
+import { PICK_INDEX } from '../src/riot/riot-verification.service';
+import { FakeRiotClient } from './fake-riot';
 
 export const WEB = 'http://localhost:3000';
 
@@ -13,6 +16,7 @@ export interface Harness {
   baseUrl: string;
   prisma: PrismaClient;
   mail: MemoryMailer;
+  riot: FakeRiotClient;
   close(): Promise<void>;
   reset(): Promise<void>;
 }
@@ -20,6 +24,7 @@ export interface Harness {
 export async function startApp(
   databaseUrl: string,
   overrides: Partial<AppConfig> = {},
+  riot: RiotClient = new FakeRiotClient(),
 ): Promise<Harness> {
   const config: AppConfig = {
     ...loadConfig({}),
@@ -30,9 +35,14 @@ export async function startApp(
     throttle: false,
     ...overrides,
   };
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.with(config), {
-    logger: false,
-  });
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule.with(config)] })
+    .overrideProvider(RIOT_CLIENT)
+    .useValue(riot)
+    // Always the first allowed icon, so tests know which one is asked for.
+    .overrideProvider(PICK_INDEX)
+    .useValue(() => 0)
+    .compile();
+  const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app, config);
   await app.listen(0, '127.0.0.1');
   const address = app.getHttpServer().address() as { port: number };
@@ -42,6 +52,7 @@ export async function startApp(
     baseUrl: `http://127.0.0.1:${address.port}/v1`,
     prisma,
     mail,
+    riot: riot as FakeRiotClient,
     async close() {
       await prisma.$disconnect();
       await app.close();
@@ -49,6 +60,7 @@ export async function startApp(
     async reset() {
       await prisma.$executeRawUnsafe('TRUNCATE TABLE users CASCADE');
       mail.outbox.length = 0;
+      if (riot instanceof FakeRiotClient) riot.clear();
     },
   };
 }

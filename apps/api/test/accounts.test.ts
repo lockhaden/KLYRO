@@ -340,6 +340,8 @@ describe.skipIf(!dbUrl)('accounts (database)', () => {
         tagLine: 'EUW',
         platform: 'EUW1',
         verified: false,
+        verificationMethod: null,
+        pendingCheck: null,
       });
     });
 

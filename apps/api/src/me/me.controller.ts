@@ -23,6 +23,8 @@ import type { Response } from 'express';
 import { parseBody } from '../common/zod';
 import { Auth, type AuthContext, SessionGuard, SessionService } from '../auth/session';
 import { MeService } from './me.service';
+import { RiotVerificationService } from '../riot/riot-verification.service';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('me')
 @UseGuards(SessionGuard)
@@ -30,6 +32,7 @@ export class MeController {
   constructor(
     @Inject(MeService) private readonly me: MeService,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(RiotVerificationService) private readonly riotChecks: RiotVerificationService,
   ) {}
 
   @Get()
@@ -50,6 +53,24 @@ export class MeController {
   @Delete('riot-account')
   removeRiotAccount(@Auth() auth: AuthContext): Promise<MeResponse> {
     return this.me.removeRiotAccount(auth.user.id);
+  }
+
+  /** Starts the icon check: the response's riotAccount.pendingCheck names the icon. */
+  @Post('riot-account/check')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 10 * 60_000 } })
+  async startRiotCheck(@Auth() auth: AuthContext): Promise<MeResponse> {
+    await this.riotChecks.startIconCheck(auth.user.id);
+    return this.me.view(auth.user.id);
+  }
+
+  /** Reads the player's icon from Riot and confirms the Riot ID if it matches. */
+  @Post('riot-account/check/confirm')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 20, ttl: 10 * 60_000 } })
+  async finishRiotCheck(@Auth() auth: AuthContext): Promise<MeResponse> {
+    await this.riotChecks.finishIconCheck(auth.user.id);
+    return this.me.view(auth.user.id);
   }
 
   /** Anyone can host tournaments once their email is verified. */

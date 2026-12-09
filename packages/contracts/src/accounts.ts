@@ -134,11 +134,34 @@ export const riotAccountRequestSchema = z.object({
 });
 export type RiotAccountRequest = z.infer<typeof riotAccountRequestSchema>;
 
+/**
+ * Icons a player may be asked to switch to for the Riot ID check: the
+ * starter icons 0 to 28, which every League and TFT account owns.
+ */
+export const VERIFICATION_ICON_IDS: readonly number[] = Array.from({ length: 29 }, (_, i) => i);
+
+/** How long a player has to switch icons once a check starts. */
+export const RIOT_ICON_CHECK_MINUTES = 10;
+
+/** Image of a profile icon from Riot's Data Dragon CDN. */
+export function profileIconUrl(iconId: number, ddragonVersion: string): string {
+  return `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/profileicon/${iconId}.png`;
+}
+
+export const riotIconCheckSchema = z.object({
+  iconId: z.number().int(),
+  expiresAt: z.string(),
+});
+export type RiotIconCheck = z.infer<typeof riotIconCheckSchema>;
+
 export const riotAccountSchema = z.object({
   gameName: z.string(),
   tagLine: z.string(),
   platform: riotPlatformSchema,
   verified: z.boolean(),
+  verificationMethod: z.enum(['ICON', 'ADMIN', 'RSO']).nullable(),
+  /** An icon check that is waiting for the player to switch icons. */
+  pendingCheck: riotIconCheckSchema.nullable(),
 });
 export type RiotAccount = z.infer<typeof riotAccountSchema>;
 

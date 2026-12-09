@@ -30,6 +30,18 @@ enum Role {
 
 /// Login providers other than email and password. RIOT is Riot Sign-On (RSO),
 /// added once Riot approves a production key.
+/// How a Riot ID was confirmed as the player's.
+enum RiotVerificationMethod {
+  /// The player switched to a profile icon we picked (beta method).
+  ICON
+  /// An admin checked it by hand (fallback without Riot API access).
+  ADMIN
+  /// Riot Sign-On, once available.
+  RSO
+
+  @@map("riot_verification_method")
+}
+
 enum AuthProvider {
   RIOT
   DISCORD
@@ -128,24 +140,30 @@ model ExternalIdentity {
 }
 
 /// The Riot ID a player competes with. Players type it in by hand; it becomes
-/// verified once Riot confirms ownership (Riot Sign-On) or an admin checks it.
+/// verified through the icon check, an admin, or later Riot Sign-On.
 /// Only one *verified* claim may exist per Riot ID, enforced by the partial
 /// unique index riot_accounts_verified_riot_id_key in the migration. Unverified
 /// claims may collide, so nobody can block a player by typing their Riot ID first.
 model RiotAccount {
-  id               String    @id @default(uuid(7)) @db.Uuid
-  userId           String    @unique @map("user_id") @db.Uuid
-  gameName         String    @map("game_name")
-  tagLine          String    @map("tag_line")
+  id                 String                  @id @default(uuid(7)) @db.Uuid
+  userId             String                  @unique @map("user_id") @db.Uuid
+  gameName           String                  @map("game_name")
+  tagLine            String                  @map("tag_line")
   /// Lowercased "gameName#tagLine", for lookups and the verified-claim index.
-  riotIdNormalized String    @map("riot_id_normalized")
+  riotIdNormalized   String                  @map("riot_id_normalized")
   /// Riot platform the player competes on, e.g. EUW1. Validated in the API.
-  platform         String
+  platform           String
   /// Riot's stable account id. Known only after Riot confirms the account.
-  puuid            String?   @unique
-  verifiedAt       DateTime? @map("verified_at")
-  createdAt        DateTime  @default(now()) @map("created_at")
-  updatedAt        DateTime  @updatedAt @map("updated_at")
+  puuid              String?                 @unique
+  verifiedAt         DateTime?               @map("verified_at")
+  verificationMethod RiotVerificationMethod? @map("verification_method")
+  /// Pending icon check: the icon the player must switch to, the PUUID Riot
+  /// returned for the Riot ID when the check started, and when it runs out.
+  checkIconId        Int?                    @map("check_icon_id")
+  checkPuuid         String?                 @map("check_puuid")
+  checkExpiresAt     DateTime?               @map("check_expires_at")
+  createdAt          DateTime                @default(now()) @map("created_at")
+  updatedAt          DateTime                @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

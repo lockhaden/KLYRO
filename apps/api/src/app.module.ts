@@ -8,6 +8,8 @@ import { PrismaModule } from './prisma/prisma.module';
 import { MailModule } from './mail/mail.module';
 import { AuthModule } from './auth/auth.module';
 import { MeModule } from './me/me.module';
+import { RiotModule } from './riot/riot.module';
+import { AdminModule } from './admin/admin.module';
 
 function emailKey(body: unknown): string {
   const email = (body as { email?: unknown } | undefined)?.email;
@@ -61,7 +63,9 @@ export class AppModule {
         MailModule,
         HealthModule,
         AuthModule,
+        RiotModule,
         MeModule,
+        AdminModule,
       ],
       providers: [
         { provide: APP_GUARD, useClass: ThrottlerGuard },
