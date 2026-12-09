@@ -1,8 +1,8 @@
 import { EngineError } from '../errors.js';
 import { splitIntoLobbies, TFT_LOBBY_SIZE } from '../lobbies.js';
 import { pairResults } from '../results.js';
-import { deriveSeed } from '../rng.js';
-import { addPlacement, emptyStats } from '../stats.js';
+import { createRng, deriveSeed, shuffle } from '../rng.js';
+import { addPlacement, cloneStats, emptyStats } from '../stats.js';
 import {
   compareByTiebreaker,
   DEFAULT_TIEBREAKERS,
@@ -18,7 +18,13 @@ import type {
   LobbyResult,
   Standing,
 } from '../types.js';
-import { assertEntrants, assertLobbiesHold, bySeed, compareIds } from './shared.js';
+import {
+  assertEntrants,
+  assertLobbiesHold,
+  bySeed,
+  compareIds,
+  competitionRanks,
+} from './shared.js';
 
 /**
  * One stage of a points competition: a number of games, then (except on the
@@ -45,13 +51,19 @@ export interface PointsConfig {
   /** Points for each placement; index 0 is first place. Length must equal the lobby size. */
   pointsByPlacement: number[];
   stages: PointsStage[];
-  /** Applied in order after total points. Seed is always the final tiebreaker. */
+  /** Applied in order after total points. Default: first places, top fours, countback, recent games. */
   tiebreakers?: Tiebreaker[];
+  /**
+   * What happens when entrants are still tied after every tiebreaker.
+   * `shared` (default): they share the rank. `random`: a seeded random draw orders them.
+   * At a cut line only some can advance, so a tie there is always settled by the draw.
+   */
+  finalTiebreak?: 'shared' | 'random';
   /** Seats per lobby. Default 8. */
   lobbySize?: number;
   /** How the first game's lobbies are formed. Default `snake` by seed. */
   initialAssignment?: LobbyAssignment;
-  /** Required whenever a random assignment or reseed is used. */
+  /** Required whenever a random assignment or reseed is used. Also seeds the tiebreak draw (default 0). */
   seed?: number;
 }
 
@@ -74,7 +86,8 @@ export const LINEAR_POINTS: readonly number[] = [8, 7, 6, 5, 4, 3, 2, 1];
 
 interface Row {
   id: EntrantId;
-  seed: number;
+  /** Position in the seeded random draw; settles ties left after every tiebreaker. */
+  draw: number;
   /** Points and stats in the current ranking scope (stage or carried over). */
   points: number;
   scoped: EntrantStats;
@@ -87,7 +100,7 @@ interface State {
   remaining: EntrantId[];
   lastLobbies: Lobby[] | undefined;
   /** Eliminated entrants per stage, best first, with their scoped points. */
-  eliminated: Array<Array<{ id: EntrantId; points: number }>>;
+  eliminated: Row[][];
   totalStats: Map<EntrantId, EntrantStats>;
   totalPoints: Map<EntrantId, number>;
   stagePoints: Map<EntrantId, number>;
@@ -145,6 +158,7 @@ function validate(
     tiebreakers,
     lobbySize,
     initialAssignment: config.initialAssignment ?? 'snake',
+    finalTiebreak: config.finalTiebreak ?? 'shared',
   };
 }
 
@@ -196,7 +210,7 @@ function replay(
 ) {
   assertEntrants(entrants);
   const cfg = validate(config, entrants.length);
-  const seeds = new Map(entrants.map((e) => [e.id, e.seed]));
+  const seeds = drawOrder(entrants, config.seed ?? 0);
   const state: State = {
     stage: 0,
     game: 0,
@@ -242,7 +256,9 @@ function replay(
     }
     const ordered = rank(state, cfg, seeds);
     const cut = stage.advance as number;
-    state.eliminated[state.stage] = ordered.slice(cut).map((r) => ({ id: r.id, points: r.points }));
+    state.eliminated[state.stage] = ordered
+      .slice(cut)
+      .map((r) => ({ ...r, scoped: cloneStats(r.scoped) }));
     state.remaining = ordered.slice(0, cut).map((r) => r.id);
     state.stage += 1;
     state.game = 0;
@@ -264,18 +280,27 @@ function rank(
   const carry = (cfg.stages[state.stage] as PointsStage).carryOverPoints ?? true;
   const rows: Row[] = state.remaining.map((id) => ({
     id,
-    seed: seeds.get(id) as number,
+    draw: seeds.get(id) as number,
     points: (carry ? state.totalPoints : state.stagePoints).get(id) as number,
     scoped: (carry ? state.totalStats : state.stageStats).get(id) as EntrantStats,
   }));
-  return rows.sort((a, b) => {
-    if (a.points !== b.points) return b.points - a.points;
-    for (const rule of cfg.tiebreakers) {
-      const d = compareByTiebreaker(rule, a.scoped, b.scoped, cfg.lobbySize);
-      if (d !== 0) return d;
-    }
-    return a.seed - b.seed || compareIds(a.id, b.id);
-  });
+  return rows.sort((a, b) => compareRows(a, b, cfg) || a.draw - b.draw || compareIds(a.id, b.id));
+}
+
+/** Points, then the organizer's tiebreakers. 0 means tied on everything. */
+function compareRows(a: Row, b: Row, cfg: ReturnType<typeof validate>): number {
+  if (a.points !== b.points) return b.points - a.points;
+  for (const rule of cfg.tiebreakers) {
+    const d = compareByTiebreaker(rule, a.scoped, b.scoped, cfg.lobbySize);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/** Each entrant's position in one seeded random draw, independent of registration order. */
+function drawOrder(entrants: readonly Entrant[], seed: number): Map<EntrantId, number> {
+  const ids = entrants.map((e) => e.id).sort(compareIds);
+  return new Map(shuffle(ids, createRng(deriveSeed(seed, 0x7ab1e))).map((id, i) => [id, i]));
 }
 
 function standings(
@@ -283,25 +308,26 @@ function standings(
   cfg: ReturnType<typeof validate>,
   seeds: Map<EntrantId, number>,
 ): Standing[] {
-  const out: Standing[] = [];
-  for (const row of rank(state, cfg, seeds)) {
-    out.push({
-      entrantId: row.id,
-      rank: out.length + 1,
-      points: row.points,
-      stats: state.totalStats.get(row.id) as EntrantStats,
-    });
-  }
+  // Group -1 is everyone still playing (or the finalists); then each stage's eliminations, latest first.
+  const rows: Array<{ row: Row; group: number }> = rank(state, cfg, seeds).map((row) => ({
+    row,
+    group: -1,
+  }));
   for (let s = state.eliminated.length - 1; s >= 0; s--) {
-    for (const e of state.eliminated[s] ?? []) {
-      out.push({
-        entrantId: e.id,
-        rank: out.length + 1,
-        points: e.points,
-        eliminatedAfter: s,
-        stats: state.totalStats.get(e.id) as EntrantStats,
-      });
-    }
+    for (const row of state.eliminated[s] ?? []) rows.push({ row, group: s });
   }
-  return out;
+  const ranks =
+    cfg.finalTiebreak === 'shared'
+      ? competitionRanks(
+          rows,
+          (a, b) => a.group === b.group && compareRows(a.row, b.row, cfg) === 0,
+        )
+      : rows.map((_, i) => i + 1);
+  return rows.map(({ row, group }, i) => ({
+    entrantId: row.id,
+    rank: ranks[i] as number,
+    points: row.points,
+    ...(group === -1 ? {} : { eliminatedAfter: group }),
+    stats: state.totalStats.get(row.id) as EntrantStats,
+  }));
 }

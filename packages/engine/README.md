@@ -26,6 +26,7 @@ Every format works by replay: pass the entrants, the configuration and the verif
 - `pointsByPlacement`: points for 1st to 8th, set by the organizer (`LINEAR_POINTS` is 8 down to 1).
 - `stages`: each with a number of `games`, an `advance` cut (every stage except the last), `carryOverPoints` (default true) and `reseed` between games (`snake` by standings, `random`, or `none`).
 - The last stage with 8 or fewer players is the final lobby.
-- Ties on points use `tiebreakers` in order (default: top fours, first places, placement countback, last game), then seed.
+- Ties on points use `tiebreakers` in order. The default is: number of 1st places, number of top 4s, placement distribution (more 1sts, then more 2nds, and so on), most recent game placement, then earlier games working backwards.
+- Still tied after all of them: `finalTiebreak` is `shared` (same rank, the default) or `random` (a seeded draw). A tie on a cut line is always settled by the draw, because only some players can advance.
 
 Points are competition points for one event. They are never a skill rating.
