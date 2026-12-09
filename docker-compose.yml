@@ -19,5 +19,12 @@ services:
     ports:
       - '6379:6379'
 
+  # Catches every email the API sends. Inbox at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.34
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
 volumes:
   pgdata:

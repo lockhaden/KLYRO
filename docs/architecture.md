@@ -21,6 +21,15 @@ Game adapters (in the API) implement one interface: validate a roster, describe 
 - **TFT:** 8-seat lobbies (4 duos in Double Up), placement scoring profiles, tiebreakers, non-scoring filler seats, optional ingestion from TFT-Match-V1.
 - **LoL:** two-sided series, Tournament-V5 codes when approved, callback plus Match-V5 verification.
 
+## Accounts and sessions
+
+- Email and password (argon2id) now; external logins go in `external_identities` (provider + subject), so Riot Sign-On is added later as provider `RIOT` with the PUUID as subject, without changing the user model.
+- Sessions are opaque random tokens in an httpOnly, SameSite=Lax cookie (`ta_session`, 30 days). The database stores only SHA-256 hashes of session, verification and reset tokens.
+- The browser calls `/api/v1/*` on the web origin; Next.js rewrites it to the API, so the cookie is first-party and no CORS is needed. State-changing requests with a foreign `Origin` are refused.
+- Sign-up and password reset answer the same whether or not an email has an account. Login runs a dummy hash for unknown emails so timing does not reveal them either.
+- Rate limits run per client address and per target email. The per-address limit trusts `X-Forwarded-For` from the local web proxy, and Next.js passes a client-sent `X-Forwarded-For` through unchanged. **Any deployment must put an edge proxy (Caddy, nginx, a load balancer) in front that overwrites `X-Forwarded-For`.** The per-email limit holds regardless.
+- A Riot ID typed by a player is unverified. Only one verified claim per Riot ID can exist (partial unique index); unverified claims may collide so nobody can block a player by typing their Riot ID first.
+
 ## Events and jobs
 
 Domain events (`TournamentPublished`, `ParticipantRegistered`, `ParticipantCheckedIn`, `MatchResultVerified`, `StandingsUpdated`, ...) are written to an `outbox_events` table in the same transaction as the change. The worker relays them to BullMQ; consumers are idempotent.

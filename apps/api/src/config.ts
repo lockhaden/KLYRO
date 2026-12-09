@@ -1,0 +1,36 @@
+/** Runtime settings, read once from the environment. */
+export interface AppConfig {
+  databaseUrl: string;
+  /** Browser origins allowed to make state-changing requests. */
+  webOrigins: string[];
+  /** Base URL used in emailed links. */
+  webBaseUrl: string;
+  cookieSecure: boolean;
+  mail: { transport: 'smtp' | 'memory'; host: string; port: number; from: string };
+  throttle: boolean;
+  /** Express 'trust proxy' setting. */
+  trustProxy: string | boolean;
+}
+
+export const APP_CONFIG = Symbol('APP_CONFIG');
+
+const LOCAL_DATABASE_URL =
+  'postgresql://tacticians_arena:tacticians_arena@localhost:5432/tacticians_arena';
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const webBaseUrl = env.WEB_BASE_URL ?? 'http://localhost:3000';
+  return {
+    databaseUrl: env.DATABASE_URL ?? LOCAL_DATABASE_URL,
+    webOrigins: (env.WEB_ORIGINS ?? webBaseUrl).split(',').map((o) => o.trim()),
+    webBaseUrl,
+    cookieSecure: env.COOKIE_SECURE === 'true',
+    mail: {
+      transport: env.MAIL_TRANSPORT === 'memory' ? 'memory' : 'smtp',
+      host: env.SMTP_HOST ?? 'localhost',
+      port: Number(env.SMTP_PORT ?? 1025),
+      from: env.MAIL_FROM ?? 'Tacticians Arena <no-reply@tacticians-arena.local>',
+    },
+    throttle: env.THROTTLE !== 'off',
+    trustProxy: env.TRUST_PROXY ?? 'loopback',
+  };
+}

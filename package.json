@@ -13,7 +13,8 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:up": "docker compose up -d postgres redis",
+    "db:up": "docker compose up -d postgres redis mailpit",
+    "db:migrate": "pnpm --filter @tacticians-arena/db migrate:deploy",
     "db:down": "docker compose down"
   },
   "devDependencies": {

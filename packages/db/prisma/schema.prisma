@@ -4,11 +4,151 @@
 // - snake_case tables and columns via @@map / @map
 // - Raw Riot API payloads live apart from normalized platform records
 // - Standings are derived from verified results, never edited by hand
+// - Secrets (session, verification and reset tokens) are stored only as SHA-256 hashes
 
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// E2 Accounts
+// ---------------------------------------------------------------------------
+
+enum Role {
+  PLAYER
+  ORGANIZER
+  ADMIN
+
+  @@map("role")
+}
+
+/// Login providers other than email and password. RIOT is Riot Sign-On (RSO),
+/// added once Riot approves a production key.
+enum AuthProvider {
+  RIOT
+  DISCORD
+
+  @@map("auth_provider")
+}
+
+model User {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  /// Stored trimmed and lowercased; uniqueness is on this column.
+  email              String    @unique
+  emailVerifiedAt    DateTime? @map("email_verified_at")
+  /// Display form, as the user typed it.
+  username           String
+  /// Lowercased username; usernames are unique regardless of case.
+  usernameNormalized String    @unique @map("username_normalized")
+  /// Null for accounts that only sign in through an external provider.
+  passwordHash       String?   @map("password_hash")
+  roles              Role[]    @default([PLAYER])
+  /// ISO 3166-1 alpha-2 code.
+  country            String?   @db.Char(2)
+  bio                String?
+  termsAcceptedAt    DateTime  @map("terms_accepted_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  sessions                Session[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  externalIdentities      ExternalIdentity[]
+  riotAccount             RiotAccount?
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  String   @unique @map("token_hash")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  expiresAt  DateTime @map("expires_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  /// The address this token verifies. If the user changes email in between,
+  /// the old token no longer matches and is refused.
+  email     String
+  tokenHash String    @unique @map("token_hash")
+  createdAt DateTime  @default(now()) @map("created_at")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  createdAt DateTime  @default(now()) @map("created_at")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+/// A login through an external provider. Riot Sign-On plugs in here later:
+/// provider RIOT, subject = the account's PUUID.
+model ExternalIdentity {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  provider  AuthProvider
+  subject   String
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+  @@map("external_identities")
+}
+
+/// The Riot ID a player competes with. Players type it in by hand; it becomes
+/// verified once Riot confirms ownership (Riot Sign-On) or an admin checks it.
+/// Only one *verified* claim may exist per Riot ID, enforced by the partial
+/// unique index riot_accounts_verified_riot_id_key in the migration. Unverified
+/// claims may collide, so nobody can block a player by typing their Riot ID first.
+model RiotAccount {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @unique @map("user_id") @db.Uuid
+  gameName         String    @map("game_name")
+  tagLine          String    @map("tag_line")
+  /// Lowercased "gameName#tagLine", for lookups and the verified-claim index.
+  riotIdNormalized String    @map("riot_id_normalized")
+  /// Riot platform the player competes on, e.g. EUW1. Validated in the API.
+  platform         String
+  /// Riot's stable account id. Known only after Riot confirms the account.
+  puuid            String?   @unique
+  verifiedAt       DateTime? @map("verified_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([riotIdNormalized])
+  @@map("riot_accounts")
 }

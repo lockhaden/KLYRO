@@ -8,6 +8,22 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tacticians_arena
+          POSTGRES_PASSWORD: tacticians_arena
+          POSTGRES_DB: tacticians_arena
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tacticians_arena"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      # Database tests must run in CI, not be skipped.
+      REQUIRE_DB: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
