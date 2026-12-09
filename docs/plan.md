@@ -6,19 +6,27 @@ The full Phase 0 write-up (audit, gap analysis, architecture, backlog and develo
 
 There is no existing code. The Tacticians Arena community runs TFT Solo and Double Up events with Discord, Google Forms and Google Sheets. The platform replaces that manual workflow first, then grows into LoL, teams, leagues and organizer subscriptions.
 
-Tacticians Arena community practices the platform must support from day one:
+## MVP decisions (9 Dec 2026)
 
-- Double Up: two players register together and share one placement.
-- Points-based TFT scoring across multiple rounds.
-- Filler players may sit in incomplete lobbies; their placements never count.
-- Check-in opens 30 minutes before start, with Discord reminders.
+- **Solo TFT only.** Double Up is not in the first release.
+- **Lobbies:** registered players are split into 8-player lobbies.
+- **Results:** placements come from the official Riot APIs where possible, with manual entry by the organizer as the fallback. The engine never depends on which source supplied a placement.
+- **Format 1, Top 4 cut (direct elimination):** the top 4 of each lobby advance, lobbies re-form, and play continues until a final lobby of 8.
+- **Format 2, Points:** the organizer sets points per placement, how many games are played in each stage, how many players survive each cut, and the final lobby.
+- **Anyone can register as an organizer** and host their own tournaments, as well as play.
+- **Local only:** everything runs on the local Docker Compose setup. No hosting or deployment yet.
+- Carried over from the community's practice: filler players may sit in incomplete lobbies and their placements never count; check-in opens before start.
+
+### Risk: Riot results for custom lobbies
+
+Riot exposes LoL custom-game history only through RSO-enabled clients, and does not document whether custom TFT lobbies appear in TFT-Match-V1 for an API key. A short spike with a development key and one real custom lobby must confirm ingestion before features depend on it. Manual entry ships first either way.
 
 ## Phases
 
 | Phase                | Weeks (2 devs) | Epics            | Gate before the next phase                                                              |
 | -------------------- | -------------- | ---------------- | --------------------------------------------------------------------------------------- |
 | 0 Decisions          | 0 to 1         |                  | TFT format and scoring decided; Riot product registration and trademark check submitted |
-| 1 Foundation         | 1 to 5         | E1, E2, E3       | A tester can sign up and edit a profile on staging                                      |
+| 1 Foundation         | 1 to 5         | E1, E2, E3       | A tester can sign up and edit a profile locally                                         |
 | 2 Engine and TFT MVP | 5 to 13        | E4, E5, E6, E7   | A real Tacticians Arena event runs with no spreadsheet and meets its attendance target  |
 | 3 LoL and teams      | 13 to 21       | E8, E9, E10, E11 | A LoL 5v5 event runs with manual verification                                           |
 | 4 Codes and orgs     | 21 to 27       | E12, E13         | Tournament codes work on one live event                                                 |
@@ -30,7 +38,7 @@ Epics are listed in [backlog.md](backlog.md).
 
 ## Open decisions
 
-- Final TFT format (64 to 64 to 32 to 16 to 8 is a draft), points per placement, tiebreakers.
 - Team size and budget.
-- Whether organizers outside the Tacticians Arena community can use the platform during the MVP.
+- Default points table and tiebreak order offered to organizers (organizers can change both).
+- How Top 4 cut handles player counts that do not divide into full lobbies (byes, smaller lobbies or fillers).
 - Attendance target for the Phase 2 gate.
