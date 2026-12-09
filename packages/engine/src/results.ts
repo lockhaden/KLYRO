@@ -1,0 +1,72 @@
+import { EngineError } from './errors.js';
+import { TFT_LOBBY_SIZE } from './lobbies.js';
+import type { EntrantId, Lobby, LobbyResult, Placement } from './types.js';
+
+/**
+ * Checks one lobby's result: every entrant in the lobby has exactly one
+ * placement, placements are whole numbers from 1 to the lobby size, no two
+ * entrants share a placement, and nobody outside the lobby is listed.
+ * Filler seats are not listed, so gaps in placements are allowed.
+ *
+ * Returns the problems found; an empty list means the result is valid.
+ */
+export function checkLobbyResult(
+  lobby: Lobby,
+  result: LobbyResult,
+  lobbySize: number = TFT_LOBBY_SIZE,
+): string[] {
+  const problems: string[] = [];
+  if (result.lobbyIndex !== lobby.index) {
+    problems.push(
+      `Result is for lobby ${result.lobbyIndex + 1}, expected lobby ${lobby.index + 1}.`,
+    );
+  }
+  const members = new Set(lobby.entrants);
+  const seenEntrants = new Set<EntrantId>();
+  const seenPlacements = new Set<number>();
+  for (const { entrantId, placement } of result.placements) {
+    if (!members.has(entrantId)) problems.push(`${entrantId} is not in this lobby.`);
+    if (seenEntrants.has(entrantId)) problems.push(`${entrantId} has more than one placement.`);
+    seenEntrants.add(entrantId);
+    if (!Number.isInteger(placement) || placement < 1 || placement > lobbySize) {
+      problems.push(`${entrantId} has placement ${placement}; it must be 1 to ${lobbySize}.`);
+    } else if (seenPlacements.has(placement)) {
+      problems.push(`Placement ${placement} is used more than once.`);
+    }
+    seenPlacements.add(placement);
+  }
+  for (const entrantId of lobby.entrants) {
+    if (!seenEntrants.has(entrantId)) problems.push(`${entrantId} has no placement.`);
+  }
+  return problems;
+}
+
+/** Like checkLobbyResult, but throws an EngineError listing every problem. */
+export function assertLobbyResult(lobby: Lobby, result: LobbyResult, lobbySize?: number): void {
+  const problems = checkLobbyResult(lobby, result, lobbySize);
+  if (problems.length > 0) {
+    throw new EngineError(`Invalid result for lobby ${lobby.index + 1}: ${problems.join(' ')}`);
+  }
+}
+
+/** Matches each lobby to its result by index, validating both. */
+export function pairResults(
+  lobbies: readonly Lobby[],
+  results: readonly LobbyResult[],
+  lobbySize?: number,
+): Array<{ lobby: Lobby; result: LobbyResult }> {
+  if (results.length !== lobbies.length) {
+    throw new EngineError(`Expected ${lobbies.length} lobby results, got ${results.length}.`);
+  }
+  return lobbies.map((lobby) => {
+    const result = results.find((r) => r.lobbyIndex === lobby.index);
+    if (!result) throw new EngineError(`Missing result for lobby ${lobby.index + 1}.`);
+    assertLobbyResult(lobby, result, lobbySize);
+    return { lobby, result };
+  });
+}
+
+/** Placements of one lobby, best first. */
+export function byPlacement(result: LobbyResult): Placement[] {
+  return [...result.placements].sort((a, b) => a.placement - b.placement);
+}

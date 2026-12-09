@@ -1,0 +1,243 @@
+import { describe, expect, it } from 'vitest';
+import { EngineError } from '../errors.js';
+import { makeEntrants, shuffledResult } from '../test-helpers.js';
+import type { Entrant, Lobby, LobbyResult } from '../types.js';
+import {
+  LINEAR_POINTS,
+  pointsNext,
+  pointsStandings,
+  type CompletedGame,
+  type PointsConfig,
+} from './points.js';
+
+function run(
+  entrants: Entrant[],
+  config: PointsConfig,
+  play: (l: Lobby, n: number) => LobbyResult,
+) {
+  const games: CompletedGame[] = [];
+  const steps = [];
+  for (let guard = 0; guard < 50; guard++) {
+    const step = pointsNext(entrants, games, config);
+    if (step.kind === 'complete') return { games, steps, standings: step.standings };
+    steps.push(step);
+    games.push({
+      stage: step.stage,
+      game: step.game,
+      lobbies: step.lobbies,
+      results: step.lobbies.map((l) => play(l, games.length * 100 + l.index)),
+    });
+  }
+  throw new Error('did not finish');
+}
+
+const ids = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const eight: Entrant[] = ids.map((id, i) => ({ id, seed: i + 1 }));
+const result = (order: string[]): LobbyResult => ({
+  lobbyIndex: 0,
+  placements: order.map((entrantId, i) => ({ entrantId, placement: i + 1 })),
+});
+
+describe('pointsNext', () => {
+  it('scores placements and applies tiebreakers in order', () => {
+    const config: PointsConfig = { pointsByPlacement: [...LINEAR_POINTS], stages: [{ games: 2 }] };
+    const lobby = { index: 0, entrants: ids };
+    const games: CompletedGame[] = [
+      {
+        stage: 0,
+        game: 0,
+        lobbies: [lobby],
+        results: [result(['A', 'C', 'E', 'B', 'D', 'F', 'G', 'H'])],
+      },
+      {
+        stage: 0,
+        game: 1,
+        lobbies: [lobby],
+        results: [result(['F', 'G', 'D', 'B', 'H', 'E', 'C', 'A'])],
+      },
+    ];
+    const step = pointsNext(eight, games, config);
+    if (step.kind !== 'complete') throw new Error('expected completion');
+    expect(step.standings.map((s) => [s.entrantId, s.points])).toEqual([
+      ['F', 11],
+      ['B', 10], // no first places either; two top fours beat D's one
+      ['D', 10],
+      ['A', 9], // a first place breaks the 9-point tie
+      ['G', 9], // ties C on countback, wins on the most recent game (2nd vs 7th)
+      ['C', 9], // a 2nd beats E's 3rd on countback
+      ['E', 9],
+      ['H', 5],
+    ]);
+    expect(step.standings.map((s) => s.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  // Two lobbies of one or two entrants, so tied entrants can post identical placements.
+  const splitGame = (stage: number, game: number, lobbies: string[][], placements: number[][]) => ({
+    stage,
+    game,
+    lobbies: lobbies.map((entrants, index) => ({ index, entrants })),
+    results: lobbies.map((entrants, index) => ({
+      lobbyIndex: index,
+      placements: entrants.map((entrantId, i) => ({
+        entrantId,
+        placement: placements[index]?.[i] as number,
+      })),
+    })),
+  });
+
+  it('shares the rank when entrants are tied on every tiebreaker', () => {
+    // Ana and Ben play different lobbies and both finish 1st, then 8th.
+    const two: Entrant[] = [
+      { id: 'Ana', seed: 1 },
+      { id: 'Ben', seed: 2 },
+    ];
+    const lobbies = [['Ana'], ['Ben']];
+    const games = [splitGame(0, 0, lobbies, [[1], [1]]), splitGame(0, 1, lobbies, [[8], [8]])];
+    const config: PointsConfig = { pointsByPlacement: [...LINEAR_POINTS], stages: [{ games: 2 }] };
+
+    const shared = pointsStandings(two, games, config);
+    expect(shared.map((s) => [s.points, s.rank])).toEqual([
+      [9, 1],
+      [9, 1],
+    ]);
+
+    const random = { ...config, finalTiebreak: 'random' as const, seed: 5 };
+    const drawn = pointsStandings(two, games, random);
+    expect(drawn.map((s) => s.rank)).toEqual([1, 2]);
+    expect(pointsStandings(two, games, random)).toEqual(drawn);
+  });
+
+  it('settles a tie on the cut line with the draw', () => {
+    // s3 and s4 post identical results in different lobbies; only one can take the 3rd spot.
+    const four = makeEntrants(4);
+    const lobbies = [
+      ['s1', 's3'],
+      ['s2', 's4'],
+    ];
+    const results = [
+      [1, 3],
+      [2, 3],
+    ];
+    const games = [splitGame(0, 0, lobbies, results), splitGame(0, 1, lobbies, results)];
+    const config: PointsConfig = {
+      pointsByPlacement: [...LINEAR_POINTS],
+      stages: [{ games: 2, advance: 3 }, { games: 1 }],
+      seed: 9,
+    };
+    const step = pointsNext(four, games, config);
+    if (step.kind !== 'game') throw new Error('expected the next stage');
+    const advanced = step.lobbies.flatMap((l) => l.entrants);
+    expect(advanced).toHaveLength(3);
+    expect(advanced).toEqual(expect.arrayContaining(['s1', 's2']));
+    expect(advanced.filter((id) => id === 's3' || id === 's4')).toHaveLength(1);
+    expect(pointsNext(four, games, config)).toEqual(step);
+  });
+
+  it('runs a 64-entrant event through cuts to a final lobby', () => {
+    const config: PointsConfig = {
+      pointsByPlacement: [...LINEAR_POINTS],
+      stages: [
+        { games: 2, advance: 32 },
+        { games: 2, advance: 16, carryOverPoints: false },
+        { games: 2, advance: 8 },
+        { games: 3 },
+      ],
+      seed: 11,
+    };
+    const { games, steps, standings } = run(makeEntrants(64), config, shuffledResult);
+
+    expect(games).toHaveLength(9);
+    expect(steps.map((s) => s.lobbies.length)).toEqual([8, 8, 4, 4, 2, 2, 1, 1, 1]);
+    expect(steps.map((s) => s.isFinal)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ]);
+    expect(standings).toHaveLength(64);
+    // Ranks never go backwards; only full ties share a rank.
+    standings.forEach((s, i) => {
+      expect(s.rank).toBeLessThanOrEqual(i + 1);
+      if (i > 0) expect(s.rank).toBeGreaterThanOrEqual(standings[i - 1]?.rank as number);
+    });
+    const count = (stage: number | undefined) =>
+      standings.filter((s) => s.eliminatedAfter === stage).length;
+    expect([count(undefined), count(2), count(1), count(0)]).toEqual([8, 8, 16, 32]);
+    // Finalists are ordered by points.
+    const finalPoints = standings.slice(0, 8).map((s) => s.points as number);
+    expect([...finalPoints].sort((a, b) => b - a)).toEqual(finalPoints);
+    // Same inputs, same outcome.
+    expect(run(makeEntrants(64), config, shuffledResult).standings).toEqual(standings);
+  });
+
+  it('resets points for a stage without carry-over', () => {
+    const config: PointsConfig = {
+      pointsByPlacement: [...LINEAR_POINTS],
+      stages: [
+        { games: 1, advance: 8 },
+        { games: 1, carryOverPoints: false },
+      ],
+    };
+    const { standings } = run(makeEntrants(16), config, shuffledResult);
+    for (const s of standings.slice(0, 8)) {
+      expect(s.points).toBe(LINEAR_POINTS[(s.stats.placements.at(-1) as number) - 1]);
+    }
+  });
+
+  it('keeps lobbies with reseed none and re-deals them with snake', () => {
+    const base = { pointsByPlacement: [...LINEAR_POINTS], seed: 3 };
+    const kept = run(
+      makeEntrants(16),
+      { ...base, stages: [{ games: 2, reseed: 'none' }] },
+      shuffledResult,
+    );
+    expect(kept.steps[1]?.lobbies).toEqual(kept.steps[0]?.lobbies);
+    const dealt = run(
+      makeEntrants(16),
+      { ...base, stages: [{ games: 2, reseed: 'snake' }] },
+      shuffledResult,
+    );
+    expect(dealt.steps[1]?.lobbies).not.toEqual(dealt.steps[0]?.lobbies);
+  });
+
+  it('gives live standings mid-event', () => {
+    const config: PointsConfig = { pointsByPlacement: [...LINEAR_POINTS], stages: [{ games: 3 }] };
+    const first = pointsNext(eight, [], config);
+    if (first.kind !== 'game') throw new Error('expected a game');
+    const games = [{ stage: 0, game: 0, lobbies: first.lobbies, results: [result(ids)] }];
+    const live = pointsStandings(eight, games, config);
+    expect(live[0]).toMatchObject({ entrantId: 'A', points: 8, rank: 1 });
+  });
+
+  it('rejects invalid configurations and out-of-order games', () => {
+    const ok = { pointsByPlacement: [...LINEAR_POINTS] };
+    expect(() =>
+      pointsNext(eight, [], { ...ok, pointsByPlacement: [3, 2, 1], stages: [{ games: 1 }] }),
+    ).toThrow(EngineError);
+    expect(() => pointsNext(eight, [], { ...ok, stages: [] })).toThrow(EngineError);
+    expect(() =>
+      pointsNext(eight, [], { ...ok, stages: [{ games: 1, advance: 8 }, { games: 1 }] }),
+    ).toThrow(/only 8/);
+    expect(() => pointsNext(eight, [], { ...ok, stages: [{ games: 1, advance: 4 }] })).toThrow(
+      /last stage/,
+    );
+    expect(() =>
+      pointsNext(eight, [], { ...ok, stages: [{ games: 1 }], initialAssignment: 'random' }),
+    ).toThrow(/seed/);
+    expect(() =>
+      pointsNext(eight, [], { ...ok, stages: [{ games: 1 }], tiebreakers: ['coin_flip' as never] }),
+    ).toThrow(/Unknown tiebreaker/);
+    const lobby = { index: 0, entrants: ids };
+    expect(() =>
+      pointsNext(eight, [{ stage: 0, game: 1, lobbies: [lobby], results: [result(ids)] }], {
+        ...ok,
+        stages: [{ games: 2 }],
+      }),
+    ).toThrow(/Expected Stage 1, game 1/);
+  });
+});
