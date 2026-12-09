@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkLobbyResult } from './results.js';
+import { checkLobbyResult, effectivePlacements } from './results.js';
 
 const lobby = { index: 0, entrants: ['a', 'b', 'c'] };
 
@@ -34,6 +34,41 @@ describe('checkLobbyResult', () => {
       'Placement 1 is used more than once.',
       'b has placement 9; it must be 1 to 8.',
       'c has no placement.',
+    ]);
+  });
+});
+
+describe('effectivePlacements', () => {
+  it('skips fillers and puts no-shows last', () => {
+    const result = {
+      lobbyIndex: 0,
+      placements: [
+        { entrantId: 'c', placement: 7 },
+        { entrantId: 'a', placement: 2 },
+        { entrantId: 'd', noShow: true },
+        { entrantId: 'b', placement: 4 },
+      ],
+    };
+    expect(effectivePlacements(result)).toEqual([
+      { entrantId: 'a', placement: 1, noShow: false },
+      { entrantId: 'b', placement: 2, noShow: false },
+      { entrantId: 'c', placement: 3, noShow: false },
+      { entrantId: 'd', placement: 4, noShow: true },
+    ]);
+  });
+
+  it('rejects a no-show that also has a placement, or an entry with neither', () => {
+    const result = {
+      lobbyIndex: 0,
+      placements: [
+        { entrantId: 'a', placement: 1, noShow: true },
+        { entrantId: 'b' },
+        { entrantId: 'c', placement: 3 },
+      ],
+    };
+    expect(checkLobbyResult(lobby, result)).toEqual([
+      'a is a no-show and cannot also have a placement.',
+      'b needs a placement or must be marked as a no-show.',
     ]);
   });
 });

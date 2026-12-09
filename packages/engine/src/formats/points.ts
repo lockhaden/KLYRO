@@ -1,6 +1,6 @@
 import { EngineError } from '../errors.js';
 import { splitIntoLobbies, TFT_LOBBY_SIZE } from '../lobbies.js';
-import { pairResults } from '../results.js';
+import { effectivePlacements, pairResults } from '../results.js';
 import { createRng, deriveSeed, shuffle } from '../rng.js';
 import { addPlacement, cloneStats, emptyStats } from '../stats.js';
 import {
@@ -234,7 +234,7 @@ function replay(
     }
     assertLobbiesHold(played.lobbies, state.remaining, where);
     for (const { result } of pairResults(played.lobbies, played.results, cfg.lobbySize)) {
-      for (const { entrantId, placement } of result.placements) {
+      for (const { entrantId, placement } of effectivePlacements(result)) {
         const pts = cfg.pointsByPlacement[placement - 1] as number;
         addPlacement(state.totalStats.get(entrantId) as EntrantStats, placement);
         addPlacement(state.stageStats.get(entrantId) as EntrantStats, placement);

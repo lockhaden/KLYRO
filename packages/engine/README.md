@@ -8,7 +8,8 @@ Every format works by replay: pass the entrants, the configuration and the verif
 
 - `lobbySizes(n)` uses the fewest 8-seat lobbies and keeps them as even as possible (20 players gives 7, 7 and 6). Empty seats are for filler players.
 - `splitIntoLobbies` deals players by `snake` (best first: 1, 2, 3, 3, 2, 1, ...) or by a seeded `random` shuffle.
-- Results list only registered entrants. Filler placements are left out, so gaps (for example 2, 5, 8) are valid.
+- Results list only registered entrants, each with the in-game placement Riot reports or as a no-show. Filler placements are left out, so gaps (for example 2, 5, 8) are valid.
+- Placements count among tournament players only (`effectivePlacements`): if a filler wins and the players finish 2nd to 7th, they count as 1st to 6th. A no-show counts as last place in that lobby. In Top 4 cut a no-show never advances.
 
 ## Format 1: Top 4 cut
 

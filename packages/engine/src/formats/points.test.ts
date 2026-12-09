@@ -86,25 +86,34 @@ describe('pointsNext', () => {
   });
 
   it('shares the rank when entrants are tied on every tiebreaker', () => {
-    // Ana and Ben play different lobbies and both finish 1st, then 8th.
-    const two: Entrant[] = [
-      { id: 'Ana', seed: 1 },
-      { id: 'Ben', seed: 2 },
+    // Ana and Ben play different lobbies and post identical results (1st, then 2nd);
+    // so do Xia and Yan (2nd, then 1st).
+    const four: Entrant[] = ['Ana', 'Ben', 'Xia', 'Yan'].map((id, i) => ({ id, seed: i + 1 }));
+    const lobbies = [
+      ['Ana', 'Xia'],
+      ['Ben', 'Yan'],
     ];
-    const lobbies = [['Ana'], ['Ben']];
-    const games = [splitGame(0, 0, lobbies, [[1], [1]]), splitGame(0, 1, lobbies, [[8], [8]])];
+    const games = [
+      splitGame(0, 0, lobbies, [
+        [1, 2],
+        [1, 2],
+      ]),
+      splitGame(0, 1, lobbies, [
+        [2, 1],
+        [2, 1],
+      ]),
+    ];
     const config: PointsConfig = { pointsByPlacement: [...LINEAR_POINTS], stages: [{ games: 2 }] };
 
-    const shared = pointsStandings(two, games, config);
-    expect(shared.map((s) => [s.points, s.rank])).toEqual([
-      [9, 1],
-      [9, 1],
-    ]);
+    const shared = pointsStandings(four, games, config);
+    const rankOf = (id: string, list = shared) => list.find((s) => s.entrantId === id)?.rank;
+    // All on 15 points; Xia and Yan win on the most recent game.
+    expect([rankOf('Xia'), rankOf('Yan'), rankOf('Ana'), rankOf('Ben')]).toEqual([1, 1, 3, 3]);
 
     const random = { ...config, finalTiebreak: 'random' as const, seed: 5 };
-    const drawn = pointsStandings(two, games, random);
-    expect(drawn.map((s) => s.rank)).toEqual([1, 2]);
-    expect(pointsStandings(two, games, random)).toEqual(drawn);
+    const drawn = pointsStandings(four, games, random);
+    expect(drawn.map((s) => s.rank)).toEqual([1, 2, 3, 4]);
+    expect(pointsStandings(four, games, random)).toEqual(drawn);
   });
 
   it('settles a tie on the cut line with the draw', () => {
@@ -131,6 +140,46 @@ describe('pointsNext', () => {
     expect(advanced).toEqual(expect.arrayContaining(['s1', 's2']));
     expect(advanced.filter((id) => id === 's3' || id === 's4')).toHaveLength(1);
     expect(pointsNext(four, games, config)).toEqual(step);
+  });
+
+  it('skips filler players when scoring placements', () => {
+    // Six tournament players and two fillers; a filler wins and another takes 8th.
+    const six = makeEntrants(6);
+    const lobby = { index: 0, entrants: six.map((e) => e.id) };
+    const results = [
+      {
+        lobbyIndex: 0,
+        placements: [2, 3, 4, 5, 6, 7].map((placement, i) => ({
+          entrantId: `s${i + 1}`,
+          placement,
+        })),
+      },
+    ];
+    const standings = pointsStandings(six, [{ stage: 0, game: 0, lobbies: [lobby], results }], {
+      pointsByPlacement: [...LINEAR_POINTS],
+      stages: [{ games: 1 }],
+    });
+    // In-game 2nd to 7th count as 1st to 6th.
+    expect(standings.map((s) => [s.entrantId, s.points, s.stats.placements[0]])).toEqual([
+      ['s1', 8, 1],
+      ['s2', 7, 2],
+      ['s3', 6, 3],
+      ['s4', 5, 4],
+      ['s5', 4, 5],
+      ['s6', 3, 6],
+    ]);
+  });
+
+  it('scores a no-show as last place in the game', () => {
+    const lobby = { index: 0, entrants: ids };
+    const placements = ids.slice(0, 7).map((entrantId, i) => ({ entrantId, placement: i + 1 }));
+    const results = [
+      { lobbyIndex: 0, placements: [...placements, { entrantId: 'H', noShow: true }] },
+    ];
+    const config: PointsConfig = { pointsByPlacement: [...LINEAR_POINTS], stages: [{ games: 2 }] };
+    const live = pointsStandings(eight, [{ stage: 0, game: 0, lobbies: [lobby], results }], config);
+    expect(live.at(-1)).toMatchObject({ entrantId: 'H', points: 1 });
+    expect(live.at(-1)?.stats.placements).toEqual([8]);
   });
 
   it('runs a 64-entrant event through cuts to a final lobby', () => {

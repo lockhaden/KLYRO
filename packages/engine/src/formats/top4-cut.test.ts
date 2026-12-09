@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EngineError } from '../errors.js';
 import { makeEntrants, seedOf, seedOrderResult } from '../test-helpers.js';
-import type { Entrant } from '../types.js';
+import type { Entrant, Lobby } from '../types.js';
 import { planTop4Cut, top4CutNext, type CompletedRound, type Top4CutConfig } from './top4-cut.js';
 
 /** Plays every round with `play` until the competition completes. */
@@ -87,6 +87,30 @@ describe('top4CutNext', () => {
     const advanced = next.lobbies.flatMap((l) => l.entrants).map(seedOf);
     // The four best registered entrants of each lobby go through: seeds 1 to 12.
     expect(advanced.sort((a, b) => a - b)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+  });
+
+  it('never advances a no-show', () => {
+    // 10 players: lobbies of 5. In lobby 1, two players do not show up and only 3 play.
+    const entrants = makeEntrants(10);
+    const step = top4CutNext(entrants, []);
+    if (step.kind !== 'round') throw new Error('expected a round');
+    const [first, second] = step.lobbies as [Lobby, Lobby];
+    const noShows = first.entrants.slice(3);
+    const results = [
+      {
+        lobbyIndex: 0,
+        placements: [
+          ...first.entrants.slice(0, 3).map((entrantId, i) => ({ entrantId, placement: i + 1 })),
+          ...noShows.map((entrantId) => ({ entrantId, noShow: true })),
+        ],
+      },
+      seedOrderResult(second),
+    ];
+    const next = top4CutNext(entrants, [{ lobbies: step.lobbies, results }]);
+    if (next.kind !== 'round') throw new Error('expected a round');
+    const advanced = next.lobbies.flatMap((l) => l.entrants);
+    expect(advanced).toHaveLength(7);
+    for (const id of noShows) expect(advanced).not.toContain(id);
   });
 
   it('is reproducible with random lobbies', () => {

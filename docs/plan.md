@@ -15,7 +15,10 @@ There is no existing code. The Tacticians Arena community runs TFT Solo and Doub
 - **Format 2, Points:** the organizer sets points per placement, how many games are played in each stage, how many players survive each cut, and the final lobby.
 - **Anyone can register as an organizer** and host their own tournaments, as well as play.
 - **Local only:** everything runs on the local Docker Compose setup. No hosting or deployment yet.
-- Carried over from the community's practice: filler players may sit in incomplete lobbies and their placements never count; check-in opens before start.
+- Fillers: random players may fill incomplete lobbies. Tournament players' placements are counted among themselves (a filler finishing 1st moves everyone else up one).
+- No-shows: a player who does not show up gets last place in that game.
+- Uneven lobbies stay as they are (decided 9 Dec 2026), even though smaller lobbies advance a larger share in Top 4 cut.
+- Check-in opens before start.
 
 ### Risk: Riot results for custom lobbies
 
