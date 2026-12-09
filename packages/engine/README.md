@@ -16,7 +16,7 @@ Every format works by replay: pass the entrants, the configuration and the verif
 
 - Each round, the best 4 registered entrants of every lobby advance. Fillers never take an advancing spot.
 - When 8 or fewer remain, they play one final lobby; its placements rank 1 to 8.
-- Everyone else ranks by the round they went out in (later is better), then by placement in that round. Entrants out in the same round with the same placement share a rank.
+- Everyone else is placed by the round they went out in, and everyone out in the same round shares one band: with 64 players that is 9th-16th, 17th-32nd and 33rd-64th (`rank` 9, `rankTo` 16).
 - Options: `advancePerLobby` (default 4), `finalSize` (default 8), `assignment` (`snake` or `random`), `seed`.
 
 ## Format 2: Points

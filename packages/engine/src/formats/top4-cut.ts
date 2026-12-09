@@ -19,6 +19,7 @@ import { assertEntrants, assertLobbiesHold, bySeed, competitionRanks } from './s
  * into lobbies and the best `advancePerLobby` of each lobby (by placement among
  * registered entrants; fillers do not count) go through. When `finalSize` or
  * fewer remain, they play one final lobby and its placements decide the winner.
+ * Entrants knocked out in the same round share a placement band (9th-16th).
  */
 export interface Top4CutConfig {
   /** Entrants that advance from each lobby. Default 4. */
@@ -173,14 +174,19 @@ function buildStandings(
     .map(([id, e]) => ({ id, round: e.round, placement: e.placement }))
     .sort((a, b) => b.round - a.round || a.placement - b.placement || (a.id < b.id ? -1 : 1));
   const rows = [...finalistRows, ...outRows];
-  const ranks = competitionRanks(
-    rows,
-    (a, b) => a.round !== Infinity && a.round === b.round && a.placement === b.placement,
-  );
-  return rows.map((row, i) => ({
-    entrantId: row.id,
-    rank: ranks[i] as number,
-    ...(row.round === Infinity ? {} : { eliminatedAfter: row.round }),
-    stats: stats.get(row.id) as EntrantStats,
-  }));
+  // Everyone knocked out in the same round shares one band (for example 9th-16th).
+  const ranks = competitionRanks(rows, (a, b) => a.round !== Infinity && a.round === b.round);
+  const bandEnd = new Map<number, number>();
+  ranks.forEach((rank) => bandEnd.set(rank, (bandEnd.get(rank) ?? rank - 1) + 1));
+  return rows.map((row, i) => {
+    const rank = ranks[i] as number;
+    const rankTo = bandEnd.get(rank) as number;
+    return {
+      entrantId: row.id,
+      rank,
+      ...(rankTo > rank ? { rankTo } : {}),
+      ...(row.round === Infinity ? {} : { eliminatedAfter: row.round }),
+      stats: stats.get(row.id) as EntrantStats,
+    };
+  });
 }

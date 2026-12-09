@@ -42,10 +42,18 @@ describe('top4CutNext', () => {
       Array.from({ length: 8 }, (_, i) => [`s${i + 1}`, i + 1]),
     );
     expect(standings.slice(0, 8).every((s) => s.eliminatedAfter === undefined)).toBe(true);
-    // Fifth place in either semi-final lobby shares rank 9.
-    const r9 = standings.filter((s) => s.rank === 9).map((s) => s.entrantId);
-    expect(r9.sort()).toEqual(['s10', 's9']);
-    expect(standings.find((s) => s.entrantId === 's9')?.eliminatedAfter).toBe(2);
+    // Everyone knocked out in the same round shares one band: 9-16, 17-32, 33-64.
+    const band = (from: number, to: number) =>
+      standings.filter((s) => s.rank === from && s.rankTo === to);
+    expect(band(9, 16)).toHaveLength(8);
+    expect(band(17, 32)).toHaveLength(16);
+    expect(band(33, 64)).toHaveLength(32);
+    expect(standings.slice(0, 8).every((s) => s.rankTo === undefined)).toBe(true);
+    expect(standings.find((s) => s.entrantId === 's9')).toMatchObject({
+      rank: 9,
+      rankTo: 16,
+      eliminatedAfter: 2,
+    });
     // Earlier eliminations always rank lower.
     const after = standings.map((s) => s.eliminatedAfter ?? 99);
     expect([...after].sort((a, b) => b - a)).toEqual(after);

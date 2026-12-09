@@ -45,6 +45,12 @@ export interface Standing {
   entrantId: EntrantId;
   /** 1-based. Entrants that cannot be separated share a rank (1, 2, 2, 4). */
   rank: number;
+  /**
+   * Last place of a shared band, when the rank is shared. In Top 4 cut every
+   * entrant knocked out in the same round shares one band: rank 9, rankTo 16
+   * reads as "9th-16th".
+   */
+  rankTo?: number;
   /** Competition points (points format only). Never a skill rating. */
   points?: number;
   /**
