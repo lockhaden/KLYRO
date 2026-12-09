@@ -1,5 +1,5 @@
 {
-  "name": "@klyro/engine",
+  "name": "@tacticians-arena/engine",
   "version": "0.0.0",
   "private": true,
   "description": "Game-agnostic competition engine: formats, scoring, standings. No I/O.",

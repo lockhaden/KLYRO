@@ -1,4 +1,4 @@
-// KLYRO database schema.
+// Tacticians Arena database schema.
 // Models are added per epic (see docs/backlog.md). Conventions:
 // - UUIDv7 primary keys: id String @id @default(uuid(7)) @db.Uuid
 // - snake_case tables and columns via @@map / @map

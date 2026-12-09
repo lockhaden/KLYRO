@@ -1,6 +1,6 @@
 # Brand
 
-Working name **KLYRO** (not yet legally or commercially verified). Tagline: **Compete Beyond Ranked.**
+Brand name **Tacticians Arena** (trademark and domain not yet verified). Tagline: **Compete Beyond Ranked.**
 
 Premium dark esports look: clean, competitive, few gradients and little animation.
 

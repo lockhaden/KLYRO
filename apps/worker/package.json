@@ -1,5 +1,5 @@
 {
-  "name": "@klyro/worker",
+  "name": "@tacticians-arena/worker",
   "version": "0.0.0",
   "private": true,
   "description": "Background worker: BullMQ jobs and the transactional outbox relay. Reuses API domain modules.",

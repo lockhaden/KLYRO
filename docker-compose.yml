@@ -2,15 +2,15 @@ services:
   postgres:
     image: postgres:17
     environment:
-      POSTGRES_USER: klyro
-      POSTGRES_PASSWORD: klyro
-      POSTGRES_DB: klyro
+      POSTGRES_USER: tacticians_arena
+      POSTGRES_PASSWORD: tacticians_arena
+      POSTGRES_DB: tacticians_arena
     ports:
       - '5432:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U klyro']
+      test: ['CMD-SHELL', 'pg_isready -U tacticians_arena']
       interval: 5s
       retries: 10
 

@@ -11,7 +11,7 @@ import { WorkerModule } from './worker.module';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.createApplicationContext(WorkerModule);
   app.enableShutdownHooks();
-  new Logger('Worker').log('KLYRO worker started (no jobs registered yet)');
+  new Logger('Worker').log('Tacticians Arena worker started (no jobs registered yet)');
 }
 
 void bootstrap();

@@ -21,6 +21,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - name: Validate Prisma schema
-        run: pnpm --filter @klyro/db validate
+        run: pnpm --filter @tacticians-arena/db validate
         env:
-          DATABASE_URL: postgresql://klyro:klyro@localhost:5432/klyro
+          DATABASE_URL: postgresql://tacticians_arena:tacticians_arena@localhost:5432/tacticians_arena

@@ -1,8 +1,8 @@
 {
-  "name": "@klyro/ui",
+  "name": "@tacticians-arena/ui",
   "version": "0.0.0",
   "private": true,
-  "description": "KLYRO design tokens and shared UI. shadcn/ui components are added to apps/web as needed.",
+  "description": "Tacticians Arena design tokens and shared UI. shadcn/ui components are added to apps/web as needed.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
