@@ -17,11 +17,21 @@ export const MAILER = Symbol('MAILER');
 export class SmtpMailer implements Mailer {
   private readonly transport;
   constructor(
-    host: string,
-    port: number,
+    {
+      host,
+      port,
+      user,
+      password,
+    }: { host: string; port: number; user?: string; password?: string },
     private readonly from: string,
   ) {
-    this.transport = nodemailer.createTransport({ host, port, secure: false });
+    this.transport = nodemailer.createTransport({
+      host,
+      port,
+      // 465 is TLS from the start; other ports upgrade with STARTTLS when offered.
+      secure: port === 465,
+      ...(user ? { auth: { user, pass: password ?? '' } } : {}),
+    });
   }
   async send(mail: Mail): Promise<void> {
     await this.transport.sendMail({ from: this.from, ...mail });

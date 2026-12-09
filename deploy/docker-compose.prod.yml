@@ -1,0 +1,84 @@
+# Production stack for one server. See docs/deploy.md.
+#   cp deploy/.env.production.example deploy/.env.production   # then edit it
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production up -d
+#
+# Only Caddy is reachable from outside (ports 80 and 443). It gets HTTPS
+# certificates automatically and overwrites X-Forwarded-For, which the API's
+# rate limits rely on. The API is reached only through the web app.
+
+name: tacticians-arena
+
+x-api-env: &api-env
+  DATABASE_URL: postgresql://tacticians_arena:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/tacticians_arena
+  WEB_BASE_URL: https://${DOMAIN:?set DOMAIN}
+  WEB_ORIGINS: https://${DOMAIN}
+  COOKIE_SECURE: 'true'
+  # Requests arrive from the web container on the Docker network.
+  TRUST_PROXY: loopback,uniquelocal
+  SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM}
+  RIOT_API_KEY: ${RIOT_API_KEY:-}
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tacticians_arena
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: tacticians_arena
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tacticians_arena']
+      interval: 5s
+      retries: 10
+
+  # Applies database migrations, then exits. The API waits for it.
+  migrate:
+    image: ghcr.io/lockhaden/tacticians-arena-api:${TAG:-latest}
+    build: { context: .., target: api }
+    command: ['node', 'scripts/migrate.cjs']
+    environment: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: 'no'
+
+  api:
+    image: ghcr.io/lockhaden/tacticians-arena-api:${TAG:-latest}
+    build: { context: .., target: api }
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    image: ghcr.io/lockhaden/tacticians-arena-web:${TAG:-latest}
+    build: { context: .., target: web }
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

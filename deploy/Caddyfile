@@ -1,0 +1,13 @@
+# HTTPS certificates are issued automatically for {$DOMAIN}.
+# Caddy replaces any X-Forwarded-For a client sends with the real client
+# address, so the API's per-address rate limits can't be dodged.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+	}
+	reverse_proxy web:3000
+}

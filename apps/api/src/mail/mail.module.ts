@@ -11,7 +11,7 @@ import { MAILER, MemoryMailer, SmtpMailer } from './mailer';
       useFactory: (config: AppConfig) =>
         config.mail.transport === 'memory'
           ? new MemoryMailer()
-          : new SmtpMailer(config.mail.host, config.mail.port, config.mail.from),
+          : new SmtpMailer(config.mail, config.mail.from),
     },
   ],
   exports: [MAILER],
