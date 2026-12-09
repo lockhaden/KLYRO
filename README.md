@@ -39,17 +39,14 @@ docs/         Plan, architecture, backlog, brand, decision records
 Requirements: Node.js 22+, pnpm 10 (`corepack enable`), Docker.
 
 ```bash
-cp .env.example .env
-pnpm install
-pnpm db:up        # Postgres, Redis and Mailpit in Docker
-pnpm build
-pnpm db:migrate   # apply database migrations
-pnpm dev          # web on :3000, API on :4000
+cp .env.example .env   # then add your Riot API key if you have one
+pnpm setup             # install, start Postgres/Redis/Mailpit, build, migrate
+pnpm dev               # web on :3000, API on :4000
 ```
 
 Check the API: `curl localhost:4000/v1/health`. Sign up at http://localhost:3000/signup; verification and reset emails land in Mailpit at http://localhost:8025.
 
-To confirm Riot IDs automatically, put a key from developer.riotgames.com in `RIOT_API_KEY`. To make yourself an admin locally: `psql postgresql://tacticians_arena:tacticians_arena@localhost:5432/tacticians_arena -c "UPDATE users SET roles = array_append(roles, 'ADMIN') WHERE email = 'you@example.com'"`.
+To confirm Riot IDs automatically, put a key from developer.riotgames.com in `RIOT_API_KEY` in `.env` and restart `pnpm dev`. The API log says `Riot API: on` when it picked the key up. Development keys expire every 24 hours; when Riot rejects the key, the API log says so. To make yourself an admin locally: `psql postgresql://tacticians_arena:tacticians_arena@localhost:5432/tacticians_arena -c "UPDATE users SET roles = array_append(roles, 'ADMIN') WHERE email = 'you@example.com'"`.
 
 The API tests use a separate `tacticians_arena_test` database (created on first run) and are skipped with a warning when Postgres is not running. CI sets `REQUIRE_DB=1` so they always run there.
 

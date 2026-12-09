@@ -2,6 +2,20 @@
 
 Versions follow [semantic versioning](https://semver.org). Alpha releases can change anything.
 
+## [0.1.0-alpha.2] - 2026-12-09
+
+### Fixed
+
+- The API now reads `.env` when run locally, so `RIOT_API_KEY` (and the other settings) pasted there take effect. Before, only real environment variables counted.
+- A Riot API key pasted with quotes or spaces works.
+- Releases tagged without a leading "v" (like `0.1.0-alpha.1`) now build images too, and an existing tag can be released from the Actions tab.
+
+### Added
+
+- `pnpm setup` does the whole local setup in one command.
+- `deploy/arena.sh` (alias `arena`): `setup`, `up`, `update`, `status`, `logs`, `admin`, `backup`, `down` on the server.
+- The API log says at startup whether the Riot API is on, and says clearly when Riot rejects the key (development keys expire every 24 hours).
+
 ## [0.1.0-alpha.1] - 2026-12-09
 
 First alpha. Accounts and Riot IDs work end to end; tournaments are not in the app yet.

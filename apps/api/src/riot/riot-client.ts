@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { RiotPlatform } from '@tacticians-arena/contracts';
 
 export interface RiotAccountInfo {
@@ -57,10 +58,15 @@ const ACCOUNT_REGION: Record<RiotPlatform, 'americas' | 'asia' | 'europe'> = {
 
 export class HttpRiotClient implements RiotClient {
   readonly enabled = true;
+  private readonly logger = new Logger('RiotApi');
+  private readonly apiKey: string;
   constructor(
-    private readonly apiKey: string,
+    apiKey: string,
     private readonly timeoutMs = 5000,
-  ) {}
+  ) {
+    // Pasted keys often pick up quotes or spaces.
+    this.apiKey = apiKey.trim().replace(/^["']|["']$/g, '');
+  }
 
   async accountByRiotId(gameName: string, tagLine: string, platform: RiotPlatform) {
     const host = `${ACCOUNT_REGION[platform]}.api.riotgames.com`;
@@ -89,6 +95,14 @@ export class HttpRiotClient implements RiotClient {
       throw new RiotUnavailableError(String(error));
     }
     if (res.status === 404) return null;
+    if (res.status === 401 || res.status === 403) {
+      // Players only see "not available"; whoever runs the server needs the cause.
+      this.logger.error(
+        `Riot rejected the API key (HTTP ${res.status}). Development keys expire every 24 hours: get a new one at developer.riotgames.com and update RIOT_API_KEY.`,
+      );
+    } else if (!res.ok) {
+      this.logger.warn(`Riot API answered HTTP ${res.status} for ${host}${path.split('/by-')[0]}`);
+    }
     if (!res.ok) throw new RiotUnavailableError(`HTTP ${res.status}`);
     return (await res.json()) as T;
   }

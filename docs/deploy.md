@@ -13,10 +13,12 @@ The alpha runs on **one Linux server** with Docker: Caddy (HTTPS), the web app, 
 
 ## Releases
 
-Pushing a tag such as `v0.1.0-alpha.1` runs `.github/workflows/release.yml`. It builds the images, pushes them to GitHub Container Registry and creates a GitHub release with the notes from `CHANGELOG.md`:
+Publishing a release on GitHub (or pushing a tag such as `0.1.0-alpha.2` or `v0.1.0-alpha.2`) runs `.github/workflows/release.yml`. It builds the images, pushes them to GitHub Container Registry and creates a GitHub release with the notes from `CHANGELOG.md`:
 
-- `ghcr.io/lockhaden/tacticians-arena-api:<tag>`
-- `ghcr.io/lockhaden/tacticians-arena-web:<tag>`
+- `ghcr.io/lockhaden/tacticians-arena-api:v<version>` and `:latest`
+- `ghcr.io/lockhaden/tacticians-arena-web:v<version>` and `:latest`
+
+For a tag that was created before the workflow could run, open Actions, choose Release, then Run workflow and enter the tag.
 
 The repository is private, so the images are private too. On the server, log in once with a GitHub personal access token that has `read:packages`:
 
@@ -26,43 +28,46 @@ echo <token> | docker login ghcr.io -u <github-username> --password-stdin
 
 Releases can also be made by hand on GitHub (Releases, Draft a new release, new tag on `main`); the workflow then builds the images and fills in the notes if they are empty.
 
-Or build on the server from source instead (slower, no token needed): add `--build` to the `up` command below.
+Without the login, `arena up` builds the images on the server from source instead (slower, no token needed).
 
 ## First deployment
 
 ```bash
 git clone https://github.com/lockhaden/Tacticians-Arena.git && cd Tacticians-Arena
-git checkout v0.1.0-alpha.1
-cp deploy/.env.production.example deploy/.env.production
-nano deploy/.env.production          # domain, database password, SMTP, Riot key
-docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production up -d
+./deploy/arena.sh setup     # asks for your domain, creates deploy/.env.production
+nano deploy/.env.production # fill in SMTP_*, MAIL_FROM and RIOT_API_KEY
+./deploy/arena.sh up
 ```
 
-Compose starts Postgres, applies migrations (`migrate` service), then starts the API, the web app and Caddy. Caddy gets an HTTPS certificate on first visit, so ports 80 and 443 must be open.
+`up` pulls the release images (or builds them from source if it can't), starts Postgres, applies migrations, then starts the API, the web app and Caddy. Caddy gets an HTTPS certificate on first visit, so ports 80 and 443 must be open.
 
-Check it: `https://<your domain>/api/v1/health` should answer `{"status":"ok","service":"api"}`.
+Check it: `https://<your domain>/api/v1/health` should answer `{"status":"ok","service":"api"}`, and `./deploy/arena.sh logs api` should show `Riot API: on` if you set a key.
 
-## Make yourself an admin
-
-Sign up on the site, then:
+To type `arena up` instead of `./deploy/arena.sh up`, add an alias once:
 
 ```bash
-docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production exec postgres \
-  psql -U tacticians_arena -c "UPDATE users SET roles = array_append(roles, 'ADMIN') WHERE email = 'you@example.com'"
+echo "alias arena='$PWD/deploy/arena.sh'" >> ~/.bashrc && source ~/.bashrc
 ```
 
-## Updating
+## Everyday commands
 
-Set `TAG` in `deploy/.env.production` to the new version and run the same `up -d` command. Migrations run before the new API starts. Migrations only move forward; back up before upgrading.
+| Command                       | What it does                                                |
+| ----------------------------- | ----------------------------------------------------------- |
+| `arena up`                    | Start or restart everything                                 |
+| `arena update 0.1.0-alpha.2`  | Switch to a release (no version: latest)                    |
+| `arena status`                | What is running                                             |
+| `arena logs api`              | Follow a service's logs (`api`, `web`, `caddy`, `postgres`) |
+| `arena admin you@example.com` | Make an account an admin (sign up first)                    |
+| `arena backup`                | Save a database dump to `backups/`                          |
+| `arena down`                  | Stop everything; data is kept                               |
 
-## Backups
+Changed `RIOT_API_KEY` (development keys expire every 24 hours)? Edit `deploy/.env.production` and run `arena up`.
+
+Migrations run before the new API starts and only move forward, so run `arena backup` before `arena update`. Copy backups off the server; a daily cron job works:
 
 ```bash
-docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production exec postgres \
-  pg_dump -U tacticians_arena tacticians_arena | gzip > backup-$(date +%F).sql.gz
+0 4 * * * cd ~/Tacticians-Arena && ./deploy/arena.sh backup
 ```
-
-Run it daily (cron) and copy the files off the server.
 
 ## Security notes
 
