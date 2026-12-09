@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Create GitHub release
+      - name: Create or update the GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
@@ -55,4 +55,12 @@ jobs:
           ' CHANGELOG.md > notes.md
           flags=()
           case "$TAG" in *-*) flags+=(--prerelease) ;; esac
-          gh release create "$TAG" --title "Tacticians Arena $TAG" --notes-file notes.md "${flags[@]}"
+          # A release made by hand on GitHub creates the tag too, so it may
+          # already exist: then only fill in its notes if it has none.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if [ -z "$(gh release view "$TAG" --json body --jq .body)" ]; then
+              gh release edit "$TAG" --notes-file notes.md
+            fi
+          else
+            gh release create "$TAG" --title "Tacticians Arena $TAG" --notes-file notes.md "${flags[@]}"
+          fi
