@@ -24,7 +24,7 @@ Every format works by replay: pass the entrants, the configuration and the verif
 
 `pointsNext(entrants, games, config)` and `pointsStandings(...)` for live standings.
 
-- `pointsByPlacement`: points for 1st to 8th, set by the organizer (`LINEAR_POINTS` is 8 down to 1).
+- `pointsByPlacement`: points for 1st to 8th. Default 8 down to 1 (`defaultPoints()`). Organizers can edit it, but no placement may earn more than the one above it (equal is allowed); `checkPointsTable` returns organizer-friendly errors.
 - `stages`: each with a number of `games`, an `advance` cut (every stage except the last), `carryOverPoints` (default true) and `reseed` between games (`snake` by standings, `random`, or `none`).
 - The last stage with 8 or fewer players is the final lobby.
 - Ties on points use `tiebreakers` in order. The default is: number of 1st places, number of top 4s, placement distribution (more 1sts, then more 2nds, and so on), most recent game placement, then earlier games working backwards.

@@ -12,7 +12,7 @@ There is no existing code. The Tacticians Arena community runs TFT Solo and Doub
 - **Lobbies:** registered players are split into 8-player lobbies.
 - **Results:** placements come from the official Riot APIs where possible, with manual entry by the organizer as the fallback. The engine never depends on which source supplied a placement.
 - **Format 1, Top 4 cut (direct elimination):** the top 4 of each lobby advance, lobbies re-form, and play continues until a final lobby of 8.
-- **Format 2, Points:** the organizer sets points per placement, how many games are played in each stage, how many players survive each cut, and the final lobby.
+- **Format 2, Points:** default points are 8 for 1st down to 1 for 8th. The organizer can edit them, but a lower placement can never earn more than the one above it. The organizer also sets how many games are played in each stage, how many players survive each cut, and the final lobby.
 - **Anyone can register as an organizer** and host their own tournaments, as well as play.
 - **Local only:** everything runs on the local Docker Compose setup. No hosting or deployment yet.
 - Fillers: random players may fill incomplete lobbies. Tournament players' placements are counted among themselves (a filler finishing 1st moves everyone else up one).

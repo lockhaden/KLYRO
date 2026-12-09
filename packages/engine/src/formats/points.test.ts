@@ -4,6 +4,8 @@ import { makeEntrants, shuffledResult } from '../test-helpers.js';
 import type { Entrant, Lobby, LobbyResult } from '../types.js';
 import {
   LINEAR_POINTS,
+  checkPointsTable,
+  defaultPoints,
   pointsNext,
   pointsStandings,
   type CompletedGame,
@@ -261,6 +263,32 @@ describe('pointsNext', () => {
     const games = [{ stage: 0, game: 0, lobbies: first.lobbies, results: [result(ids)] }];
     const live = pointsStandings(eight, games, config);
     expect(live[0]).toMatchObject({ entrantId: 'A', points: 8, rank: 1 });
+  });
+
+  it('defaults to 8 points for first down to 1 for eighth', () => {
+    expect(defaultPoints()).toEqual([8, 7, 6, 5, 4, 3, 2, 1]);
+    const first = pointsNext(eight, [], { stages: [{ games: 1 }] });
+    if (first.kind !== 'game') throw new Error('expected a game');
+    const games = [{ stage: 0, game: 0, lobbies: first.lobbies, results: [result(ids)] }];
+    const standings = pointsStandings(eight, games, { stages: [{ games: 1 }] });
+    expect(standings.map((s) => s.points)).toEqual([8, 7, 6, 5, 4, 3, 2, 1]);
+  });
+
+  it('never lets a lower placement earn more than the one above it', () => {
+    expect(checkPointsTable([10, 8, 6, 4, 4, 2, 0, 0])).toEqual([]);
+    expect(checkPointsTable([8, 7, 6, 5, 4, 5, 2, 1])).toEqual([
+      '6th place (5) cannot get more points than 5th place (4).',
+    ]);
+    expect(checkPointsTable([1, 2, 3, 4, 5, 6, 7, 8])).toHaveLength(7);
+    expect(checkPointsTable([8, 7, 6])).toEqual([
+      'Points must list a number for each of the 8 placements.',
+    ]);
+    expect(() =>
+      pointsNext(eight, [], {
+        pointsByPlacement: [8, 7, 6, 5, 4, 5, 2, 1],
+        stages: [{ games: 1 }],
+      }),
+    ).toThrow(/6th place \(5\) cannot get more points than 5th place \(4\)/);
   });
 
   it('rejects invalid configurations and out-of-order games', () => {

@@ -11,7 +11,7 @@
  */
 
 /** Bumped whenever scoring or standings logic changes; stored with every standings snapshot. */
-export const ENGINE_VERSION = '0.3.0';
+export const ENGINE_VERSION = '0.4.0';
 
 /** Games Tacticians Arena supports through game adapters. */
 export const SUPPORTED_GAMES = ['lol', 'tft'] as const;
@@ -38,6 +38,8 @@ export {
   pointsNext,
   pointsStandings,
   LINEAR_POINTS,
+  defaultPoints,
+  checkPointsTable,
   type PointsConfig,
   type PointsStage,
   type CompletedGame,
