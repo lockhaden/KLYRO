@@ -1,7 +1,7 @@
 {
   "name": "tacticians-arena",
   "private": true,
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "Tacticians Arena: competition platform for League of Legends and Teamfight Tactics. Compete Beyond Ranked.",
   "packageManager": "pnpm@10.28.0",
   "engines": {
@@ -14,7 +14,8 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:up": "docker compose up -d postgres redis mailpit",
+    "setup": "pnpm install && pnpm db:up && pnpm build && pnpm db:migrate",
+    "db:up": "docker compose up -d --wait postgres redis mailpit",
     "db:migrate": "pnpm --filter @tacticians-arena/db migrate:deploy",
     "db:down": "docker compose down"
   },
