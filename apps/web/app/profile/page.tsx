@@ -1,6 +1,11 @@
 'use client';
 
-import { RIOT_PLATFORMS, type ErrorResponse, type MeResponse } from '@tacticians-arena/contracts';
+import {
+  RIOT_PLATFORMS,
+  profileIconUrl,
+  type ErrorResponse,
+  type MeResponse,
+} from '@tacticians-arena/contracts';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Button, Field, FormError, Notice, formValues } from '@/components/form';
 import { api } from '@/lib/api';
@@ -182,10 +187,11 @@ function RiotAccountForm({ me, onSaved }: { me: MeResponse; onSaved: (me: MeResp
       <p className="text-sm text-muted">
         The account you play tournament games on. Organizers use it to find you in lobbies and match
         results.{' '}
-        {riot &&
-          (riot.verified
-            ? 'Confirmed.'
-            : 'Not confirmed yet: Riot sign-in will confirm it once available, until then an organizer or admin checks it.')}
+        {riot?.verified && (
+          <span className="text-success">
+            Confirmed{riot.verificationMethod === 'ADMIN' ? ' by an admin' : ''}.
+          </span>
+        )}
       </p>
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <div className="grid grid-cols-[1fr_auto] gap-3">
@@ -238,7 +244,100 @@ function RiotAccountForm({ me, onSaved }: { me: MeResponse; onSaved: (me: MeResp
           )}
         </div>
       </form>
+      {riot && !riot.verified && <RiotIconCheck me={me} onSaved={onSaved} />}
     </Section>
+  );
+}
+
+/** Latest Data Dragon version, for icon images. Falls back to a known one. */
+function useDdragonVersion(): string {
+  const [version, setVersion] = useState('15.24.1');
+  useEffect(() => {
+    fetch('https://ddragon.leagueoflegends.com/api/versions.json')
+      .then((r) => r.json() as Promise<string[]>)
+      .then((versions) => versions[0] && setVersion(versions[0]))
+      .catch(() => undefined);
+  }, []);
+  return version;
+}
+
+function useSecondsLeft(until: string | undefined): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!until) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [until]);
+  return until ? Math.max(0, Math.floor((new Date(until).getTime() - now) / 1000)) : 0;
+}
+
+function RiotIconCheck({ me, onSaved }: { me: MeResponse; onSaved: (me: MeResponse) => void }) {
+  const { status, run } = useAction();
+  const version = useDdragonVersion();
+  const check = me.riotAccount?.pendingCheck ?? null;
+  const secondsLeft = useSecondsLeft(check?.expiresAt);
+  const active = check !== null && secondsLeft > 0;
+
+  async function start() {
+    const saved = await run(() => api<MeResponse>('POST', '/me/riot-account/check'), '');
+    if (saved) onSaved(saved);
+  }
+  async function confirm() {
+    const saved = await run(
+      () => api<MeResponse>('POST', '/me/riot-account/check/confirm'),
+      'Riot ID confirmed. You can switch back to your usual icon.',
+    );
+    if (saved) onSaved(saved);
+  }
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-border pt-4">
+      <h3 className="font-semibold">Confirm it is yours</h3>
+      {active ? (
+        <>
+          <div className="flex items-center gap-4">
+            <img
+              src={profileIconUrl(check.iconId, version)}
+              alt={`Profile icon ${check.iconId}`}
+              width={72}
+              height={72}
+              className="rounded-md border border-border"
+            />
+            <ol className="list-decimal pl-5 text-sm text-muted">
+              <li>Open the League of Legends or TFT client.</li>
+              <li>Set your profile icon to this one (icon {check.iconId}).</li>
+              <li>Come back and press the button below.</li>
+            </ol>
+          </div>
+          <p className="text-sm text-muted">
+            Time left: {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}.
+            Riot can take a minute to show the change.
+          </p>
+          <StatusLine status={status} />
+          <div className="flex gap-3">
+            <Button type="button" pending={status.pending} onClick={confirm}>
+              I changed my icon
+            </Button>
+            <Button type="button" variant="secondary" onClick={start}>
+              Pick another icon
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-muted">
+            We pick a starter icon that every account has. You set it as your profile icon in the
+            game client for a moment, and we check it with Riot. You can switch back afterwards.
+          </p>
+          <StatusLine status={status} />
+          <div>
+            <Button type="button" pending={status.pending} onClick={start}>
+              {check ? 'Start a new check' : 'Start the check'}
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

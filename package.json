@@ -1,6 +1,7 @@
 {
   "name": "tacticians-arena",
   "private": true,
+  "version": "0.1.0-alpha.1",
   "description": "Tacticians Arena: competition platform for League of Legends and Teamfight Tactics. Compete Beyond Ranked.",
   "packageManager": "pnpm@10.28.0",
   "engines": {

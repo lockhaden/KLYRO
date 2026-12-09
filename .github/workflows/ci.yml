@@ -40,3 +40,21 @@ jobs:
         run: pnpm --filter @tacticians-arena/db validate
         env:
           DATABASE_URL: postgresql://tacticians_arena:tacticians_arena@localhost:5432/tacticians_arena
+
+  # Builds the production images (without publishing) so a broken Dockerfile
+  # shows up in the pull request, not at release time.
+  docker:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}

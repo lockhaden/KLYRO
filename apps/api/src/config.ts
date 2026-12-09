@@ -6,10 +6,19 @@ export interface AppConfig {
   /** Base URL used in emailed links. */
   webBaseUrl: string;
   cookieSecure: boolean;
-  mail: { transport: 'smtp' | 'memory'; host: string; port: number; from: string };
+  mail: {
+    transport: 'smtp' | 'memory';
+    host: string;
+    port: number;
+    user?: string;
+    password?: string;
+    from: string;
+  };
   throttle: boolean;
   /** Express 'trust proxy' setting. */
   trustProxy: string | boolean;
+  /** Riot API key. Without one, Riot features fall back to manual steps. */
+  riotApiKey: string | null;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -28,9 +37,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       transport: env.MAIL_TRANSPORT === 'memory' ? 'memory' : 'smtp',
       host: env.SMTP_HOST ?? 'localhost',
       port: Number(env.SMTP_PORT ?? 1025),
+      user: env.SMTP_USER || undefined,
+      password: env.SMTP_PASSWORD || undefined,
       from: env.MAIL_FROM ?? 'Tacticians Arena <no-reply@tacticians-arena.local>',
     },
     throttle: env.THROTTLE !== 'off',
     trustProxy: env.TRUST_PROXY ?? 'loopback',
+    riotApiKey: env.RIOT_API_KEY || null,
   };
 }

@@ -36,6 +36,11 @@ export class MeService {
             tagLine: riot.tagLine,
             platform: riot.platform as RiotPlatform,
             verified: riot.verifiedAt !== null,
+            verificationMethod: riot.verificationMethod,
+            pendingCheck:
+              riot.checkIconId !== null && riot.checkExpiresAt && riot.checkExpiresAt > new Date()
+                ? { iconId: riot.checkIconId, expiresAt: riot.checkExpiresAt.toISOString() }
+                : null,
           }
         : null,
       createdAt: user.createdAt.toISOString(),
@@ -69,8 +74,9 @@ export class MeService {
   /**
    * Sets the Riot ID the player competes with. It starts unverified: anyone
    * can type any Riot ID, so it only counts as theirs once Riot confirms it
-   * (Riot Sign-On, later) or an admin checks it. Changing the Riot ID drops
-   * the verification.
+   * through the icon check, an admin, or later Riot Sign-On. Changing the
+   * Riot ID drops the verification. Any edit cancels a pending icon check,
+   * since it was started for the old Riot ID or server.
    */
   async setRiotAccount(userId: string, input: RiotAccountRequest): Promise<MeResponse> {
     const riotIdNormalized = `${input.gameName}#${input.tagLine}`.toLowerCase();
@@ -81,7 +87,10 @@ export class MeService {
       tagLine: input.tagLine,
       riotIdNormalized,
       platform: input.platform,
-      ...(sameId ? {} : { verifiedAt: null, puuid: null }),
+      checkIconId: null,
+      checkPuuid: null,
+      checkExpiresAt: null,
+      ...(sameId ? {} : { verifiedAt: null, puuid: null, verificationMethod: null }),
     };
     await this.prisma.riotAccount.upsert({
       where: { userId },
