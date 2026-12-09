@@ -8,7 +8,8 @@ Every format works by replay: pass the entrants, the configuration and the verif
 
 - `lobbySizes(n)` uses the fewest 8-seat lobbies and keeps them as even as possible (20 players gives 7, 7 and 6). Empty seats are for filler players.
 - `splitIntoLobbies` deals players by `snake` (best first: 1, 2, 3, 3, 2, 1, ...) or by a seeded `random` shuffle.
-- Results list only registered entrants. Filler placements are left out, so gaps (for example 2, 5, 8) are valid.
+- Results list only registered entrants, each with the in-game placement Riot reports or as a no-show. Filler placements are left out, so gaps (for example 2, 5, 8) are valid.
+- Placements count among tournament players only (`effectivePlacements`): if a filler wins and the players finish 2nd to 7th, they count as 1st to 6th. A no-show counts as last place in that lobby. In Top 4 cut a no-show never advances.
 
 ## Format 1: Top 4 cut
 
@@ -23,7 +24,7 @@ Every format works by replay: pass the entrants, the configuration and the verif
 
 `pointsNext(entrants, games, config)` and `pointsStandings(...)` for live standings.
 
-- `pointsByPlacement`: points for 1st to 8th, set by the organizer (`LINEAR_POINTS` is 8 down to 1).
+- `pointsByPlacement`: points for 1st to 8th. Default 8 down to 1 (`defaultPoints()`). Organizers can edit it, but no placement may earn more than the one above it (equal is allowed); `checkPointsTable` returns organizer-friendly errors.
 - `stages`: each with a number of `games`, an `advance` cut (every stage except the last), `carryOverPoints` (default true) and `reseed` between games (`snake` by standings, `random`, or `none`).
 - The last stage with 8 or fewer players is the final lobby.
 - Ties on points use `tiebreakers` in order. The default is: number of 1st places, number of top 4s, placement distribution (more 1sts, then more 2nds, and so on), most recent game placement, then earlier games working backwards.

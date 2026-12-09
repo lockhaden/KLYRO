@@ -1,12 +1,14 @@
 import { EngineError } from './errors.js';
 import { TFT_LOBBY_SIZE } from './lobbies.js';
-import type { EntrantId, Lobby, LobbyResult, Placement } from './types.js';
+import { compareIds } from './formats/shared.js';
+import type { EffectivePlacement, EntrantId, Lobby, LobbyResult } from './types.js';
 
 /**
- * Checks one lobby's result: every entrant in the lobby has exactly one
- * placement, placements are whole numbers from 1 to the lobby size, no two
- * entrants share a placement, and nobody outside the lobby is listed.
- * Filler seats are not listed, so gaps in placements are allowed.
+ * Checks one lobby's result: every entrant in the lobby is listed exactly once,
+ * either with an in-game placement or as a no-show; placements are whole
+ * numbers from 1 to the lobby size; no two entrants share a placement; and
+ * nobody outside the lobby is listed. Filler seats are not listed, so gaps in
+ * placements are allowed.
  *
  * Returns the problems found; an empty list means the result is valid.
  */
@@ -24,16 +26,24 @@ export function checkLobbyResult(
   const members = new Set(lobby.entrants);
   const seenEntrants = new Set<EntrantId>();
   const seenPlacements = new Set<number>();
-  for (const { entrantId, placement } of result.placements) {
+  for (const { entrantId, placement, noShow } of result.placements) {
     if (!members.has(entrantId)) problems.push(`${entrantId} is not in this lobby.`);
     if (seenEntrants.has(entrantId)) problems.push(`${entrantId} has more than one placement.`);
     seenEntrants.add(entrantId);
-    if (!Number.isInteger(placement) || placement < 1 || placement > lobbySize) {
+    if (noShow) {
+      if (placement !== undefined) {
+        problems.push(`${entrantId} is a no-show and cannot also have a placement.`);
+      }
+      continue;
+    }
+    if (placement === undefined) {
+      problems.push(`${entrantId} needs a placement or must be marked as a no-show.`);
+    } else if (!Number.isInteger(placement) || placement < 1 || placement > lobbySize) {
       problems.push(`${entrantId} has placement ${placement}; it must be 1 to ${lobbySize}.`);
     } else if (seenPlacements.has(placement)) {
       problems.push(`Placement ${placement} is used more than once.`);
     }
-    seenPlacements.add(placement);
+    if (placement !== undefined) seenPlacements.add(placement);
   }
   for (const entrantId of lobby.entrants) {
     if (!seenEntrants.has(entrantId)) problems.push(`${entrantId} has no placement.`);
@@ -66,7 +76,21 @@ export function pairResults(
   });
 }
 
-/** Placements of one lobby, best first. */
-export function byPlacement(result: LobbyResult): Placement[] {
-  return [...result.placements].sort((a, b) => a.placement - b.placement);
+/**
+ * Placements as the competition counts them, best first. Filler players are
+ * skipped: if a filler wins and tournament players finish 2nd to 7th, they
+ * count as 1st to 6th. No-shows all take the lobby's last place.
+ */
+export function effectivePlacements(result: LobbyResult): EffectivePlacement[] {
+  const played = result.placements
+    .filter((p) => !p.noShow)
+    .sort((a, b) => (a.placement as number) - (b.placement as number));
+  const last = result.placements.length;
+  const noShows = result.placements
+    .filter((p) => p.noShow)
+    .sort((a, b) => compareIds(a.entrantId, b.entrantId));
+  return [
+    ...played.map((p, i) => ({ entrantId: p.entrantId, placement: i + 1, noShow: false })),
+    ...noShows.map((p) => ({ entrantId: p.entrantId, placement: last, noShow: true })),
+  ];
 }

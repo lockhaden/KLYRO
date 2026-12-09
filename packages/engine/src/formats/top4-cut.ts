@@ -1,6 +1,6 @@
 import { EngineError } from '../errors.js';
 import { lobbySizes, splitIntoLobbies, TFT_LOBBY_SIZE } from '../lobbies.js';
-import { byPlacement, pairResults } from '../results.js';
+import { effectivePlacements, pairResults } from '../results.js';
 import { deriveSeed } from '../rng.js';
 import { addPlacement, emptyStats } from '../stats.js';
 import type {
@@ -17,7 +17,7 @@ import { assertEntrants, assertLobbiesHold, bySeed, competitionRanks } from './s
 /**
  * Top 4 cut (direct elimination). Every round, remaining entrants are split
  * into lobbies and the best `advancePerLobby` of each lobby (by placement among
- * registered entrants; fillers do not count) go through. When `finalSize` or
+ * registered entrants; fillers do not count, no-shows never advance) go through. When `finalSize` or
  * fewer remain, they play one final lobby and its placements decide the winner.
  * Entrants knocked out in the same round share a placement band (9th-16th).
  */
@@ -126,10 +126,12 @@ export function top4CutNext(
     const advancing: Array<{ id: EntrantId; placement: number }> = [];
 
     for (const { result } of pairResults(round.lobbies, round.results, c.lobbySize)) {
-      byPlacement(result).forEach(({ entrantId, placement }, i) => {
+      effectivePlacements(result).forEach(({ entrantId, placement, noShow }, i) => {
         addPlacement(stats.get(entrantId) as EntrantStats, placement);
-        if (isFinal || i < c.advancePerLobby) advancing.push({ id: entrantId, placement });
-        else eliminated.set(entrantId, { round: r, placement });
+        // No-shows never advance, even when a lobby has few players.
+        if (isFinal || (i < c.advancePerLobby && !noShow)) {
+          advancing.push({ id: entrantId, placement });
+        } else eliminated.set(entrantId, { round: r, placement });
       });
     }
 

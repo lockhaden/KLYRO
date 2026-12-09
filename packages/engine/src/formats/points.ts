@@ -1,6 +1,6 @@
 import { EngineError } from '../errors.js';
 import { splitIntoLobbies, TFT_LOBBY_SIZE } from '../lobbies.js';
-import { pairResults } from '../results.js';
+import { effectivePlacements, pairResults } from '../results.js';
 import { createRng, deriveSeed, shuffle } from '../rng.js';
 import { addPlacement, cloneStats, emptyStats } from '../stats.js';
 import {
@@ -48,8 +48,12 @@ export interface PointsStage {
 }
 
 export interface PointsConfig {
-  /** Points for each placement; index 0 is first place. Length must equal the lobby size. */
-  pointsByPlacement: number[];
+  /**
+   * Points for each placement; index 0 is first place. Length must equal the
+   * lobby size, and no placement may earn more than the one above it.
+   * Default: 8 for first down to 1 for eighth.
+   */
+  pointsByPlacement?: number[];
   stages: PointsStage[];
   /** Applied in order after total points. Default: first places, top fours, countback, recent games. */
   tiebreakers?: Tiebreaker[];
@@ -84,6 +88,43 @@ export type PointsStep =
 /** A common default: 8 points for first down to 1 for eighth. */
 export const LINEAR_POINTS: readonly number[] = [8, 7, 6, 5, 4, 3, 2, 1];
 
+/** Default points table: lobby size for first, down to 1 for last (8, 7, ..., 1 in TFT). */
+export function defaultPoints(lobbySize: number = TFT_LOBBY_SIZE): number[] {
+  return Array.from({ length: lobbySize }, (_, i) => lobbySize - i);
+}
+
+const ORDINALS = ['1st', '2nd', '3rd'];
+const ordinal = (n: number) => ORDINALS[n - 1] ?? `${n}th`;
+
+/**
+ * Checks an organizer's points table: one number per placement, and no
+ * placement earning more than the one above it (equal is allowed). Returns the
+ * problems found, worded for organizers; an empty list means it is valid.
+ */
+export function checkPointsTable(
+  points: readonly number[],
+  lobbySize: number = TFT_LOBBY_SIZE,
+): string[] {
+  if (points.length !== lobbySize) {
+    return [`Points must list a number for each of the ${lobbySize} placements.`];
+  }
+  const problems: string[] = [];
+  points.forEach((p, i) => {
+    if (!Number.isFinite(p)) problems.push(`${ordinal(i + 1)} place needs a number of points.`);
+  });
+  if (problems.length > 0) return problems;
+  for (let i = 1; i < points.length; i++) {
+    const above = points[i - 1] as number;
+    const here = points[i] as number;
+    if (here > above) {
+      problems.push(
+        `${ordinal(i + 1)} place (${here}) cannot get more points than ${ordinal(i)} place (${above}).`,
+      );
+    }
+  }
+  return problems;
+}
+
 interface Row {
   id: EntrantId;
   /** Position in the seeded random draw; settles ties left after every tiebreaker. */
@@ -113,13 +154,10 @@ function validate(
   entrantCount: number,
 ): Required<Omit<PointsConfig, 'seed'>> {
   const lobbySize = config.lobbySize ?? TFT_LOBBY_SIZE;
-  const { pointsByPlacement, stages } = config;
-  if (
-    pointsByPlacement.length !== lobbySize ||
-    pointsByPlacement.some((p) => !Number.isFinite(p))
-  ) {
-    throw new EngineError(`Points must list a number for each of the ${lobbySize} placements.`);
-  }
+  const { stages } = config;
+  const pointsByPlacement = config.pointsByPlacement ?? defaultPoints(lobbySize);
+  const pointProblems = checkPointsTable(pointsByPlacement, lobbySize);
+  if (pointProblems.length > 0) throw new EngineError(pointProblems.join(' '));
   if (stages.length === 0) throw new EngineError('A points competition needs at least one stage.');
   let field = entrantCount;
   stages.forEach((s, i) => {
@@ -234,7 +272,7 @@ function replay(
     }
     assertLobbiesHold(played.lobbies, state.remaining, where);
     for (const { result } of pairResults(played.lobbies, played.results, cfg.lobbySize)) {
-      for (const { entrantId, placement } of result.placements) {
+      for (const { entrantId, placement } of effectivePlacements(result)) {
         const pts = cfg.pointsByPlacement[placement - 1] as number;
         addPlacement(state.totalStats.get(entrantId) as EntrantStats, placement);
         addPlacement(state.stageStats.get(entrantId) as EntrantStats, placement);

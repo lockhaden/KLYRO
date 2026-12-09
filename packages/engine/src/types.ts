@@ -17,10 +17,28 @@ export interface Lobby {
   entrants: EntrantId[];
 }
 
-/** In-game placement of one registered entrant (1 = first). Filler seats are never listed. */
+/**
+ * Outcome of one registered entrant in one game. Either the in-game placement
+ * (1 = first, as Riot reports it, fillers included) or a no-show.
+ * Filler seats are never listed.
+ */
 export interface Placement {
   entrantId: EntrantId;
+  /** In-game placement, 1 to the lobby size. Omitted for a no-show. */
+  placement?: number;
+  /** The entrant did not play this game. Scored as last place in the lobby. */
+  noShow?: boolean;
+}
+
+/**
+ * Placement counted for the competition: entrants who played are ranked 1, 2,
+ * 3, ... by in-game placement with filler players skipped; no-shows all take
+ * the lobby's last place (its number of registered entrants).
+ */
+export interface EffectivePlacement {
+  entrantId: EntrantId;
   placement: number;
+  noShow: boolean;
 }
 
 /** Verified result of one game in one lobby. */

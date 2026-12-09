@@ -11,7 +11,7 @@
  */
 
 /** Bumped whenever scoring or standings logic changes; stored with every standings snapshot. */
-export const ENGINE_VERSION = '0.2.0';
+export const ENGINE_VERSION = '0.4.0';
 
 /** Games Tacticians Arena supports through game adapters. */
 export const SUPPORTED_GAMES = ['lol', 'tft'] as const;
@@ -25,7 +25,7 @@ export * from './types.js';
 export { EngineError } from './errors.js';
 export { createRng, shuffle, deriveSeed } from './rng.js';
 export { TFT_LOBBY_SIZE, lobbySizes, splitIntoLobbies, type SplitOptions } from './lobbies.js';
-export { checkLobbyResult, assertLobbyResult, byPlacement } from './results.js';
+export { checkLobbyResult, assertLobbyResult, effectivePlacements } from './results.js';
 export { TIEBREAKERS, DEFAULT_TIEBREAKERS, type Tiebreaker } from './tiebreakers.js';
 export {
   planTop4Cut,
@@ -38,6 +38,8 @@ export {
   pointsNext,
   pointsStandings,
   LINEAR_POINTS,
+  defaultPoints,
+  checkPointsTable,
   type PointsConfig,
   type PointsStage,
   type CompletedGame,
