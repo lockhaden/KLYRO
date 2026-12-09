@@ -9,4 +9,4 @@ coverage/
 !.env.example
 .DS_Store
 next-env.d.ts
-packages/db/generated/
+packages/db/src/generated/

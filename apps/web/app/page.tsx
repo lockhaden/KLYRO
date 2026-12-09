@@ -7,8 +7,16 @@ export default function HomePage() {
         Tournaments, leagues and competitive history for League of Legends and Teamfight Tactics.
         The platform is under construction.
       </p>
-      <div className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
-        Next up: accounts, profiles and the TFT competition engine.
+      <div className="flex gap-3">
+        <a href="/signup" className="rounded-md bg-primary px-4 py-2 font-medium text-white">
+          Create an account
+        </a>
+        <a
+          href="/login"
+          className="rounded-md border border-border bg-surface px-4 py-2 font-medium"
+        >
+          Sign in
+        </a>
       </div>
     </main>
   );

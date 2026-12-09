@@ -6,3 +6,5 @@ export const healthResponseSchema = z.object({
   service: z.string(),
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
+
+export * from './accounts.js';

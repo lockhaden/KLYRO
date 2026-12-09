@@ -1,0 +1,55 @@
+'use client';
+
+import type { ErrorResponse } from '@tacticians-arena/contracts';
+import { useState, type FormEvent } from 'react';
+import { AuthCard, Button, Field, FormError, formValues } from '@/components/form';
+import { api } from '@/lib/api';
+
+export default function LoginPage() {
+  const [error, setError] = useState<ErrorResponse | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = formValues(event.currentTarget);
+    setPending(true);
+    const res = await api('POST', '/auth/login', values);
+    setPending(false);
+    if (res.ok) window.location.assign('/profile');
+    else setError(res.error);
+  }
+
+  return (
+    <AuthCard title="Sign in">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <Field
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          error={error}
+        />
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          error={error}
+        />
+        <FormError error={error} />
+        <Button pending={pending}>Sign in</Button>
+      </form>
+      {/* Riot Sign-On button goes here once Riot approves a production key. */}
+      <div className="flex justify-between text-sm">
+        <a href="/forgot-password" className="text-primary">
+          Forgot your password?
+        </a>
+        <a href="/signup" className="text-primary">
+          Create an account
+        </a>
+      </div>
+    </AuthCard>
+  );
+}

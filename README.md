@@ -41,12 +41,15 @@ Requirements: Node.js 22+, pnpm 10 (`corepack enable`), Docker.
 ```bash
 cp .env.example .env
 pnpm install
-pnpm db:up        # Postgres and Redis in Docker
+pnpm db:up        # Postgres, Redis and Mailpit in Docker
 pnpm build
+pnpm db:migrate   # apply database migrations
 pnpm dev          # web on :3000, API on :4000
 ```
 
-Check the API: `curl localhost:4000/v1/health`.
+Check the API: `curl localhost:4000/v1/health`. Sign up at http://localhost:3000/signup; verification and reset emails land in Mailpit at http://localhost:8025.
+
+The API tests use a separate `tacticians_arena_test` database (created on first run) and are skipped with a warning when Postgres is not running. CI sets `REQUIRE_DB=1` so they always run there.
 
 ## Scripts
 
@@ -54,7 +57,7 @@ Check the API: `curl localhost:4000/v1/health`.
 | ---------------- | ---------------------------- |
 | `pnpm build`     | Builds every package and app |
 | `pnpm typecheck` | Type-checks everything       |
-| `pnpm test`      | Runs unit tests              |
+| `pnpm test`      | Runs unit and database tests |
 | `pnpm format`    | Formats with Prettier        |
 
 ## Ground rules
