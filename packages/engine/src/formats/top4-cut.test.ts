@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { EngineError } from '../errors.js';
+import { makeEntrants, seedOf, seedOrderResult } from '../test-helpers.js';
+import type { Entrant } from '../types.js';
+import { planTop4Cut, top4CutNext, type CompletedRound, type Top4CutConfig } from './top4-cut.js';
+
+/** Plays every round with `play` until the competition completes. */
+function run(entrants: Entrant[], config: Top4CutConfig = {}, play = seedOrderResult) {
+  const rounds: CompletedRound[] = [];
+  for (let guard = 0; guard < 20; guard++) {
+    const step = top4CutNext(entrants, rounds, config);
+    if (step.kind === 'complete') return { rounds, standings: step.standings };
+    rounds.push({ lobbies: step.lobbies, results: step.lobbies.map((l) => play(l)) });
+  }
+  throw new Error('did not finish');
+}
+
+describe('planTop4Cut', () => {
+  it('previews the field size of every round', () => {
+    expect(planTop4Cut(64)).toEqual([64, 32, 16, 8]);
+    expect(planTop4Cut(100)).toEqual([100, 52, 28, 16, 8]);
+    expect(planTop4Cut(20)).toEqual([20, 12, 8]);
+    expect(planTop4Cut(9)).toEqual([9, 8]);
+    expect(planTop4Cut(8)).toEqual([8]);
+  });
+
+  it('rejects configurations that cannot work', () => {
+    expect(() => planTop4Cut(64, { advancePerLobby: 8 })).toThrow(EngineError);
+    expect(() => planTop4Cut(64, { finalSize: 9 })).toThrow(EngineError);
+    expect(() => planTop4Cut(1)).toThrow(EngineError);
+  });
+});
+
+describe('top4CutNext', () => {
+  it('runs 64 entrants down to a final lobby of 8', () => {
+    const { rounds, standings } = run(makeEntrants(64));
+
+    expect(rounds.map((r) => r.lobbies.length)).toEqual([8, 4, 2, 1]);
+    expect(standings).toHaveLength(64);
+    // Finalists rank 1 to 8 by their final placement.
+    expect(standings.slice(0, 8).map((s) => [s.entrantId, s.rank])).toEqual(
+      Array.from({ length: 8 }, (_, i) => [`s${i + 1}`, i + 1]),
+    );
+    expect(standings.slice(0, 8).every((s) => s.eliminatedAfter === undefined)).toBe(true);
+    // Fifth place in either semi-final lobby shares rank 9.
+    const r9 = standings.filter((s) => s.rank === 9).map((s) => s.entrantId);
+    expect(r9.sort()).toEqual(['s10', 's9']);
+    expect(standings.find((s) => s.entrantId === 's9')?.eliminatedAfter).toBe(2);
+    // Earlier eliminations always rank lower.
+    const after = standings.map((s) => s.eliminatedAfter ?? 99);
+    expect([...after].sort((a, b) => b - a)).toEqual(after);
+  });
+
+  it('marks only the last round as the final', () => {
+    const entrants = makeEntrants(16);
+    const first = top4CutNext(entrants, []);
+    expect(first).toMatchObject({ kind: 'round', round: 0, isFinal: false });
+    const { rounds } = run(entrants);
+    const last = top4CutNext(entrants, rounds.slice(0, 1));
+    expect(last).toMatchObject({ kind: 'round', round: 1, isFinal: true });
+  });
+
+  it('advances the best registered entrants when fillers take seats', () => {
+    // 20 entrants: lobbies of 7, 7 and 6, the rest of each lobby is fillers.
+    const entrants = makeEntrants(20);
+    const step = top4CutNext(entrants, []);
+    if (step.kind !== 'round') throw new Error('expected a round');
+    const results = step.lobbies.map((lobby) => {
+      const ordered = [...lobby.entrants].sort((a, b) => seedOf(a) - seedOf(b));
+      // Fillers take the top placements; registered entrants finish below them.
+      const fillers = 8 - lobby.entrants.length;
+      return {
+        lobbyIndex: lobby.index,
+        placements: ordered.map((entrantId, i) => ({ entrantId, placement: i + 1 + fillers })),
+      };
+    });
+    const next = top4CutNext(entrants, [{ lobbies: step.lobbies, results }]);
+    if (next.kind !== 'round') throw new Error('expected a round');
+    const advanced = next.lobbies.flatMap((l) => l.entrants).map(seedOf);
+    // The four best registered entrants of each lobby go through: seeds 1 to 12.
+    expect(advanced.sort((a, b) => a - b)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+  });
+
+  it('is reproducible with random lobbies', () => {
+    const config: Top4CutConfig = { assignment: 'random', seed: 7 };
+    const a = run(makeEntrants(40), config);
+    const b = run(makeEntrants(40), config);
+    expect(a).toEqual(b);
+    expect(a.standings[0]?.entrantId).toBe('s1');
+  });
+
+  it('rejects lobbies that do not match the remaining field', () => {
+    const entrants = makeEntrants(16);
+    const step = top4CutNext(entrants, []);
+    if (step.kind !== 'round') throw new Error('expected a round');
+    const broken = step.lobbies.map((l) => ({ ...l, entrants: l.entrants.slice(1) }));
+    expect(() =>
+      top4CutNext(entrants, [{ lobbies: broken, results: broken.map(seedOrderResult) }]),
+    ).toThrow(EngineError);
+  });
+
+  it('rejects rounds played after the final', () => {
+    const entrants = makeEntrants(8);
+    const { rounds } = run(entrants);
+    expect(() => top4CutNext(entrants, [...rounds, rounds[0] as CompletedRound])).toThrow(
+      /after the final/,
+    );
+  });
+
+  it('requires a seed for random lobbies', () => {
+    expect(() => top4CutNext(makeEntrants(16), [], { assignment: 'random' })).toThrow(EngineError);
+  });
+});
