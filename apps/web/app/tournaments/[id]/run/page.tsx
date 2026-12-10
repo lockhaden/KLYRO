@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { ResultForm } from '@/components/result-form';
 import { RiotImportButton, RiotSourceNote } from '@/components/riot-import';
-import { Panel, StatusBadge } from '@/components/tournament-ui';
+import { Panel, SeatBar, StatusBadge } from '@/components/tournament-ui';
 import { gameLabel, ordinal, useTournament } from '@/lib/tournaments';
 
 /**
@@ -25,7 +25,7 @@ export default function RunTournamentPage() {
   if (t.status !== 'LIVE' || !game) {
     return (
       <Shell t={t}>
-        <p className="rounded-lg border border-border bg-surface p-6 text-muted">
+        <p className="panel p-6 text-muted">
           {t.status === 'COMPLETED' ? (
             <>
               The tournament is finished.{' '}
@@ -67,7 +67,7 @@ function Shell({ t, children }: { t?: TournamentDetail; children: React.ReactNod
           ← {t ? t.name : 'Organize'}
         </a>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-semibold">Match day</h1>
+          <h1 className="text-4xl font-bold">Match day</h1>
           {t && <StatusBadge status={t.status} />}
         </div>
       </header>
@@ -118,10 +118,7 @@ function CurrentGame({
       <Panel
         title={label}
         actions={
-          <button
-            onClick={copyLobbies}
-            className="rounded-md border border-border px-3 py-1.5 text-sm hover:border-primary"
-          >
+          <button onClick={copyLobbies} className="btn-secondary !px-3 !py-1.5 !text-xs">
             {copied ? 'Copied' : 'Copy lobby lists'}
           </button>
         }
@@ -130,9 +127,7 @@ function CurrentGame({
           <span className="text-sm">
             {reported} of {total} lobbies reported
           </span>
-          <div className="h-2 overflow-hidden rounded-full bg-background">
-            <div className="h-full bg-primary" style={{ width: `${(reported / total) * 100}%` }} />
-          </div>
+          <SeatBar taken={reported} max={total} />
         </div>
         <p className="text-sm text-muted">
           Each lobby leader invites their lobby to a Normal TFT game. Enter the in-game placement

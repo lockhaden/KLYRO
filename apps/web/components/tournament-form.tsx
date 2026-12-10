@@ -27,7 +27,7 @@ type Stage = {
 };
 
 const inputClass =
-  'rounded-md border border-border bg-background px-3 py-2 text-base outline-none focus:border-primary';
+  'border border-border bg-background px-3 py-2 text-base outline-none focus:border-primary';
 
 /** ISO time to the value a datetime-local input expects, in the viewer's time zone. */
 function toLocalInput(iso: string): string {
@@ -132,8 +132,10 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
-      <fieldset className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
-        <legend className="px-1 text-lg font-semibold">Event</legend>
+      <fieldset className="flex flex-col gap-4 panel p-5">
+        <legend className="bg-background px-2 font-display text-sm font-bold tracking-widest uppercase">
+          Event
+        </legend>
         <Labeled label="Name" errors={errors('name')}>
           <input
             className={inputClass}
@@ -203,8 +205,10 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
         </label>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
-        <legend className="px-1 text-lg font-semibold">Format</legend>
+      <fieldset className="flex flex-col gap-4 panel p-5">
+        <legend className="bg-background px-2 font-display text-sm font-bold tracking-widest uppercase">
+          Format
+        </legend>
         {existing && existing.registeredCount > 0 && (
           <p className="text-sm text-warning">
             Players have already registered. Tell them if you change the format.
@@ -269,7 +273,7 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
         <Button pending={pending}>{existing ? 'Save changes' : 'Create draft'}</Button>
         <a
           href={existing ? `/tournaments/${existing.id}` : '/tournaments'}
-          className="rounded-md border border-border px-4 py-2 font-medium hover:border-primary"
+          className="btn-secondary"
         >
           Cancel
         </a>
@@ -291,7 +295,7 @@ function Labeled({
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm">
-      <span className="font-medium">{label}</span>
+      <span className="label">{label}</span>
       {children}
       {hint && !errors && <span className="text-muted">{hint}</span>}
       {errors?.map((m) => (
@@ -319,7 +323,7 @@ function FormatChoice({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`flex flex-col gap-1 rounded-md border p-4 text-left ${
+      className={`flex flex-col gap-1 border p-4 text-left ${
         selected ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/60'
       }`}
     >
@@ -362,7 +366,7 @@ function PointsFields(props: {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">Points per placement</span>
+        <span className="label">Points per placement</span>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
           {Array.from({ length: TFT_LOBBY_SEATS }, (_, i) => (
             <label key={i} className="flex flex-col gap-1 text-xs text-muted">
@@ -383,13 +387,13 @@ function PointsFields(props: {
       </div>
 
       <div className="flex flex-col gap-3">
-        <span className="text-sm font-medium">Stages</span>
+        <span className="label">Stages</span>
         {stages.map((s, i) => {
           const last = i === stages.length - 1;
           return (
             <div
               key={i}
-              className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-[6rem_1fr_1fr_1.6fr_auto] sm:items-end"
+              className="grid gap-3 border border-border p-3 sm:grid-cols-[6rem_1fr_1fr_1.6fr_auto] sm:items-end"
             >
               <span className="self-center text-sm font-medium">
                 Stage {i + 1}
@@ -443,7 +447,7 @@ function PointsFields(props: {
         <div className="flex gap-2">
           <button
             type="button"
-            className="rounded-md border border-border px-3 py-1.5 text-sm hover:border-primary"
+            className="btn-secondary !px-3 !py-1.5 !text-xs"
             onClick={() =>
               setStages([
                 ...stages.slice(0, -1),
@@ -457,7 +461,7 @@ function PointsFields(props: {
           {stages.length > 1 && (
             <button
               type="button"
-              className="rounded-md border border-border px-3 py-1.5 text-sm hover:border-primary"
+              className="btn-secondary !px-3 !py-1.5 !text-xs"
               onClick={() => setStages(stages.slice(0, -1))}
             >
               Remove last stage
@@ -468,7 +472,7 @@ function PointsFields(props: {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">First game lobbies</span>
+          <span className="label">First game lobbies</span>
           <select
             className={inputClass}
             value={props.initialAssignment}
@@ -479,7 +483,7 @@ function PointsFields(props: {
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Ties after every tiebreaker</span>
+          <span className="label">Ties after every tiebreaker</span>
           <select
             className={inputClass}
             value={props.finalTiebreak}

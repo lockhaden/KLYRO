@@ -12,7 +12,7 @@ import { AdminInvites } from '@/components/admin-invites';
 import { AdminPlayers } from '@/components/admin-players';
 import { AdminRiotStatus } from '@/components/admin-riot-status';
 import { FormError } from '@/components/form';
-import { StatusBadge } from '@/components/tournament-ui';
+import { SeatBar, StatusBadge } from '@/components/tournament-ui';
 import { api } from '@/lib/api';
 import { FORMAT_LABELS, formatDateTime, isAdmin, useMe } from '@/lib/tournaments';
 
@@ -68,9 +68,7 @@ export default function OrganizePage() {
   if (!isAdmin(me)) {
     return (
       <Shell>
-        <p className="rounded-lg border border-border bg-surface p-6 text-muted">
-          Only admins can organize tournaments for now.
-        </p>
+        <p className="panel p-6 text-muted">Only admins can organize tournaments for now.</p>
       </Shell>
     );
   }
@@ -99,9 +97,9 @@ export default function OrganizePage() {
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Needs your attention</h2>
+        <h2 className="text-xl font-bold uppercase">Needs your attention</h2>
         {todo.length === 0 ? (
-          <p className="rounded-lg border border-border bg-surface p-5 text-muted">
+          <p className="panel p-5 text-muted">
             Nothing to do right now.{' '}
             <a href="/tournaments/new" className="text-primary">
               Create a tournament
@@ -119,8 +117,8 @@ export default function OrganizePage() {
 
       {finished.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">Finished</h2>
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+          <h2 className="text-xl font-bold uppercase">Finished</h2>
+          <ul className="flex flex-col divide-y divide-border panel">
             {finished.map((t) => (
               <li
                 key={t.id}
@@ -147,18 +145,16 @@ export default function OrganizePage() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
+    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold">Organize</h1>
+          <p className="eyebrow">Organizer</p>
+          <h1 className="text-4xl font-bold">Organize</h1>
           <p className="text-sm text-muted">
             Your events, what is happening now, and what to do next.
           </p>
         </div>
-        <a
-          href="/tournaments/new"
-          className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:opacity-90"
-        >
+        <a href="/tournaments/new" className="btn-primary">
           New tournament
         </a>
       </header>
@@ -169,9 +165,9 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Tile({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-4">
-      <span className={`text-3xl font-semibold ${tone}`}>{value}</span>
-      <span className="text-sm text-muted">{label}</span>
+    <div className="panel flex flex-col gap-1 p-5">
+      <span className={`font-display text-4xl font-bold ${tone}`}>{value}</span>
+      <span className="label">{label}</span>
     </div>
   );
 }
@@ -213,12 +209,7 @@ function TodoCard({ t, now, reload }: { t: ManagedTournament; now: number; reloa
         <span>
           {label}: {g.lobbiesReported} of {g.lobbiesTotal} lobbies reported
         </span>
-        <div className="h-2 overflow-hidden rounded-full bg-background">
-          <div
-            className="h-full bg-primary"
-            style={{ width: `${(g.lobbiesReported / Math.max(1, g.lobbiesTotal)) * 100}%` }}
-          />
-        </div>
+        <SeatBar taken={g.lobbiesReported} max={g.lobbiesTotal} />
       </div>
     );
   } else if (action === 'start') {
@@ -239,10 +230,13 @@ function TodoCard({ t, now, reload }: { t: ManagedTournament; now: number; reloa
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-center">
+    <li className="panel flex flex-col gap-3 p-5 transition hover:border-primary/50 sm:flex-row sm:items-center">
       <div className="flex flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <a href={`/tournaments/${t.id}`} className="text-lg font-semibold hover:text-primary">
+          <a
+            href={`/tournaments/${t.id}`}
+            className="font-display text-xl font-semibold hover:text-primary"
+          >
             {t.name}
           </a>
           <StatusBadge status={t.status} />
@@ -255,14 +249,13 @@ function TodoCard({ t, now, reload }: { t: ManagedTournament; now: number; reloa
         <FormError error={error} />
       </div>
       <div className="flex gap-2 sm:flex-col sm:items-end">
-        <button
-          onClick={run}
-          disabled={pending}
-          className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:opacity-90 disabled:opacity-60"
-        >
+        <button onClick={run} disabled={pending} className="btn-primary">
           {pending ? 'Working…' : ACTION_LABELS[action]}
         </button>
-        <a href={`/tournaments/${t.id}`} className="px-1 text-sm text-muted hover:text-foreground">
+        <a
+          href={`/tournaments/${t.id}`}
+          className="px-1 font-display text-xs font-semibold tracking-widest text-muted uppercase hover:text-foreground"
+        >
           Open
         </a>
       </div>

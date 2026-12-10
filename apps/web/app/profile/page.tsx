@@ -28,8 +28,8 @@ function useAction() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <section className="flex flex-col gap-4 panel p-5">
+      <h2 className="text-base font-bold tracking-wider uppercase">{title}</h2>
       {children}
     </section>
   );
@@ -62,7 +62,8 @@ export default function ProfilePage() {
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold">{me.username}</h1>
+          <p className="eyebrow">Player profile</p>
+          <h1 className="text-4xl font-bold">{me.username}</h1>
           <p className="text-sm text-muted">
             {me.roles.map((r) => r.charAt(0) + r.slice(1).toLowerCase()).join(' · ')}
           </p>
@@ -99,7 +100,7 @@ function SignOut() {
 function VerifyBanner({ email }: { email: string }) {
   const { status, run } = useAction();
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-warning/50 bg-warning/10 p-4 text-sm">
+    <div className="flex flex-col gap-3 border border-warning/50 bg-warning/10 p-4 text-sm">
       <p>
         Confirm <strong>{email}</strong> to register for tournaments. Check your inbox for the link.
       </p>
@@ -204,11 +205,11 @@ function RiotAccountForm({ me, onSaved }: { me: MeResponse; onSaved: (me: MeResp
           />
         </div>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Server</span>
+          <span className="label">Server</span>
           <select
             name="platform"
             defaultValue={riot?.platform ?? 'EUW1'}
-            className="rounded-md border border-border bg-surface px-3 py-2 text-base"
+            className="border border-border bg-background/70 px-3 py-2.5 text-base outline-none focus:border-primary"
           >
             {RIOT_PLATFORMS.map((p) => (
               <option key={p} value={p}>
@@ -294,7 +295,7 @@ function RiotIconCheck({ me, onSaved }: { me: MeResponse; onSaved: (me: MeRespon
               alt={`Profile icon ${check.iconId}`}
               width={72}
               height={72}
-              className="rounded-md border border-border"
+              className="border border-border"
             />
             <ol className="list-decimal pl-5 text-sm text-muted">
               <li>Open the League of Legends or TFT client.</li>

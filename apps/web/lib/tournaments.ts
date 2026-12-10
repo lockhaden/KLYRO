@@ -26,10 +26,10 @@ export const STATUS_LABELS: Record<TournamentStatus, string> = {
 /** Tailwind classes for a status badge. */
 export const STATUS_STYLES: Record<TournamentStatus, string> = {
   DRAFT: 'border-border text-muted',
-  REGISTRATION: 'border-secondary/60 text-secondary',
-  CHECK_IN: 'border-warning/60 text-warning',
-  LIVE: 'border-primary/70 text-primary',
-  COMPLETED: 'border-success/60 text-success',
+  REGISTRATION: 'border-secondary/50 bg-secondary/10 text-secondary',
+  CHECK_IN: 'border-warning/50 bg-warning/10 text-warning',
+  LIVE: 'border-rose-500/60 bg-rose-500/15 text-rose-300',
+  COMPLETED: 'border-success/40 bg-success/10 text-success',
   CANCELLED: 'border-border text-muted line-through',
 };
 

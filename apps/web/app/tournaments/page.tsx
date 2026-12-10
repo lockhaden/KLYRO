@@ -2,7 +2,7 @@
 
 import type { TournamentListResponse, TournamentSummary } from '@tacticians-arena/contracts';
 import { useEffect, useState } from 'react';
-import { StatusBadge } from '@/components/tournament-ui';
+import { SeatBar, StatusBadge } from '@/components/tournament-ui';
 import { api } from '@/lib/api';
 import { FORMAT_LABELS, formatDateTime, isAdmin, useMe } from '@/lib/tournaments';
 
@@ -30,33 +30,29 @@ export default function TournamentsPage() {
   );
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold">Tournaments</h1>
-          <p className="text-sm text-muted">Teamfight Tactics events. Sign up, check in, play.</p>
+        <div className="flex flex-col gap-2">
+          <p className="eyebrow">Teamfight Tactics</p>
+          <h1 className="text-4xl font-bold">Tournaments</h1>
+          <p className="text-muted">Sign up, check in, play.</p>
         </div>
         {isAdmin(me) && (
-          <a
-            href="/tournaments/new"
-            className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:opacity-90"
-          >
+          <a href="/tournaments/new" className="btn-primary">
             New tournament
           </a>
         )}
       </header>
 
-      <div className="flex gap-2 text-sm" role="tablist">
+      <div className="flex w-fit border border-border bg-surface p-1" role="tablist">
         {(['upcoming', 'finished', 'all'] as const).map((f) => (
           <button
             key={f}
             role="tab"
             aria-selected={filter === f}
             onClick={() => setFilter(f)}
-            className={`rounded-md border px-3 py-1.5 capitalize ${
-              filter === f
-                ? 'border-primary bg-primary/10 text-foreground'
-                : 'border-border text-muted hover:text-foreground'
+            className={`px-4 py-2 font-display text-xs font-semibold tracking-widest uppercase transition ${
+              filter === f ? 'bg-primary text-white' : 'text-muted hover:text-foreground'
             }`}
           >
             {f === 'upcoming' ? 'Upcoming and live' : f}
@@ -67,37 +63,55 @@ export default function TournamentsPage() {
       {error && <p className="text-warning">{error}</p>}
       {list === null && !error && <p className="text-muted">Loading…</p>}
       {list !== null && shown.length === 0 && (
-        <p className="rounded-lg border border-border bg-surface p-6 text-muted">
+        <p className="panel p-8 text-center text-muted">
           {filter === 'finished'
             ? 'No finished tournaments yet.'
             : 'No tournaments are scheduled right now. Check back soon.'}
         </p>
       )}
 
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {shown.map((t) => (
-          <li key={t.id}>
-            <a
-              href={`/tournaments/${t.id}`}
-              className="flex h-full flex-col gap-3 rounded-lg border border-border bg-surface p-5 hover:border-primary"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="text-lg font-semibold">{t.name}</h2>
-                <StatusBadge status={t.status} />
-              </div>
-              <p className="text-sm text-muted">
-                {formatDateTime(t.startsAt)} · {t.platform} · TFT {FORMAT_LABELS[t.format]}
-              </p>
-              <p className="mt-auto text-sm">
-                <span className="font-medium">{t.registeredCount}</span>
-                <span className="text-muted"> / {t.maxPlayers} players</span>
-                {t.status === 'CHECK_IN' && (
-                  <span className="text-muted"> · {t.checkedInCount} checked in</span>
-                )}
-              </p>
-            </a>
-          </li>
-        ))}
+      <ul className="grid gap-4 md:grid-cols-2">
+        {shown.map((t) => {
+          const d = new Date(t.startsAt);
+          return (
+            <li key={t.id}>
+              <a
+                href={`/tournaments/${t.id}`}
+                className="panel group flex h-full gap-5 p-5 transition hover:border-primary/60 hover:bg-surface-elevated"
+              >
+                <div className="flex w-16 shrink-0 flex-col items-center justify-center border border-border bg-background/60 py-2 clip-corner-sm">
+                  <span className="font-display text-[11px] font-semibold tracking-widest text-secondary uppercase">
+                    {d.toLocaleString(undefined, { month: 'short' })}
+                  </span>
+                  <span className="font-display text-3xl leading-none font-bold">
+                    {d.getDate()}
+                  </span>
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="text-xl leading-tight font-semibold group-hover:text-primary">
+                      {t.name}
+                    </h2>
+                    <StatusBadge status={t.status} />
+                  </div>
+                  <p className="text-sm text-muted">
+                    {formatDateTime(t.startsAt)} · {t.platform} · TFT {FORMAT_LABELS[t.format]}
+                  </p>
+                  <div className="mt-auto flex items-center gap-3">
+                    <SeatBar taken={t.registeredCount} max={t.maxPlayers} />
+                    <span className="shrink-0 font-mono text-xs">
+                      {t.registeredCount}
+                      <span className="text-muted">/{t.maxPlayers}</span>
+                      {t.status === 'CHECK_IN' && (
+                        <span className="text-muted"> · {t.checkedInCount} checked in</span>
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

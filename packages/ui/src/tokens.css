@@ -1,13 +1,18 @@
 /* Tacticians Arena design tokens for Tailwind v4. Import after `@import "tailwindcss";`. */
 @theme {
-  --color-background: #0b0b12;
-  --color-surface: #14141e;
-  --color-surface-elevated: #1c1b29;
+  --color-background: #07070c;
+  --color-surface: #0e0e16;
+  --color-surface-elevated: #16161f;
   --color-primary: #8b5cf6;
-  --color-secondary: #3b82f6;
+  --color-secondary: #22d3ee;
   --color-success: #22c55e;
   --color-warning: #f59e0b;
-  --color-foreground: #f8fafc;
-  --color-muted: #a1a1aa;
-  --color-border: #292938;
+  --color-foreground: #f4f4f8;
+  --color-muted: #8b8ba3;
+  --color-border: #22222f;
+
+  /* Filled in by the web app's font loader; these are the fallbacks. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-chakra), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }

@@ -14,7 +14,7 @@ export default function EditTournamentPage() {
         <a href={`/tournaments/${id}`} className="text-sm text-muted hover:text-foreground">
           ← Back to the tournament
         </a>
-        <h1 className="text-3xl font-semibold">Edit {data?.name ?? 'tournament'}</h1>
+        <h1 className="text-4xl font-bold">Edit {data?.name ?? 'tournament'}</h1>
       </div>
       {missing && <p className="text-muted">Tournament not found.</p>}
       {data && !data.viewer.canManage && (
