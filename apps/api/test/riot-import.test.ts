@@ -42,6 +42,13 @@ describe.skipIf(!dbUrl)('importing lobby results from Riot (database)', () => {
     return { a, id };
   }
 
+  /** Fills the open seats with filler players taking the placements left. */
+  function full(participants: Array<{ puuid: string; placement: number }>) {
+    const taken = new Set(participants.map((p) => p.placement));
+    const rest = [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => !taken.has(n));
+    return [...participants, ...rest.map((placement, i) => ({ puuid: `filler-${i}`, placement }))];
+  }
+
   async function view(c: Client, id: string): Promise<TournamentDetail> {
     return tournamentDetailSchema.parse((await c.call('GET', `/tournaments/${id}`)).body);
   }
@@ -70,17 +77,17 @@ describe.skipIf(!dbUrl)('importing lobby results from Riot (database)', () => {
       matchId: 'EUW1_old',
       startedAt: Date.now() - 3 * 3600_000,
       gameType: 'standard',
-      participants: played.map((puuid, i) => ({ puuid, placement: i + 1 })),
+      participants: full(played.map((puuid, i) => ({ puuid, placement: i + 1 }))),
     });
     // The lobby's game: played in reverse order, plus a filler who took 1st.
     h.riot.addMatch({
       matchId: 'EUW1_lobby',
       startedAt: Date.now() + 60_000,
       gameType: 'standard',
-      participants: [
+      participants: full([
         { puuid: 'puuid-filler', placement: 1 },
         ...played.map((puuid, i) => ({ puuid, placement: played.length + 1 - i })),
-      ],
+      ]),
     });
 
     const path = `/tournaments/${id}/games/0/lobbies/0/import`;
@@ -102,6 +109,37 @@ describe.skipIf(!dbUrl)('importing lobby results from Riot (database)', () => {
     expect(stored).not.toBeNull();
     const log = await a.call('GET', `/tournaments/${id}/audit-log`);
     expect(log.body.entries.map((e: { action: string }) => e.action)).toContain('result.imported');
+  });
+
+  it('waits until the game is over for everyone, not just the players knocked out first', async () => {
+    const { a, id } = await liveEvent();
+    const t = await view(a, id);
+    const lobby = t.games[0]!.lobbies[0]!;
+    const puuids = puuidsOf(t, lobby.entrants);
+    const final = full(puuids.map((puuid, i) => ({ puuid, placement: i + 1 })));
+    // Only the bottom three are placed so far; the rest are still playing.
+    h.riot.addMatch({
+      matchId: 'EUW1_running',
+      startedAt: Date.now() + 60_000,
+      gameType: 'standard',
+      participants: final.map((p) => (p.placement >= 6 ? p : { ...p, placement: 0 })),
+    });
+    const path = `/tournaments/${id}/games/0/lobbies/0/import`;
+    let res = await a.call('POST', path);
+    expect(res.body.imported).toBe(false);
+    expect(res.body.message).toMatch(/still being played/);
+    expect((await view(a, id)).games[0]!.lobbies[0]!.result).toBeNull();
+
+    h.riot.addMatch({
+      matchId: 'EUW1_running',
+      startedAt: Date.now() + 60_000,
+      gameType: 'standard',
+      participants: final,
+    });
+    res = await a.call('POST', path);
+    expect(res.body).toMatchObject({ imported: true, matchId: 'EUW1_running' });
+    const result = (await view(a, id)).games[0]!.lobbies[0]!.result!;
+    expect(result.counted[lobby.entrants[0]!]).toBe(1);
   });
 
   it('says so when Riot has no match yet, and leaves the lobby open', async () => {
@@ -126,7 +164,7 @@ describe.skipIf(!dbUrl)('importing lobby results from Riot (database)', () => {
         matchId: `EUW1_auto${n}`,
         startedAt: Date.now() + 60_000,
         gameType: 'standard',
-        participants: puuids.map((puuid, i) => ({ puuid, placement: puuids.length - i })),
+        participants: full(puuids.map((puuid, i) => ({ puuid, placement: puuids.length - i }))),
       });
     }
 

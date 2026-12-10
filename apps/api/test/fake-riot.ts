@@ -54,6 +54,7 @@ export class FakeRiotClient implements RiotClient {
 
   /** A TFT match Riot will report for each of its participants. */
   addMatch(match: TftMatchSummary): void {
+    this.matches = this.matches.filter((m) => m.matchId !== match.matchId);
     this.matches.push(match);
   }
 

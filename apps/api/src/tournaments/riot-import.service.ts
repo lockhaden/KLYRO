@@ -6,7 +6,11 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import type { ImportResultResponse, RiotPlatform } from '@tacticians-arena/contracts';
+import {
+  type ImportResultResponse,
+  type RiotPlatform,
+  TFT_LOBBY_SEATS,
+} from '@tacticians-arena/contracts';
 import type { Prisma, PrismaClient, User } from '@tacticians-arena/db';
 import type { Lobby, Placement } from '@tacticians-arena/engine';
 import { APP_CONFIG, type AppConfig } from '../config';
@@ -155,14 +159,26 @@ export class RiotResultImporter implements OnModuleInit, OnModuleDestroy {
     const lobbyPuuids = new Map(known.map((p) => [puuids.get(p.id) as string, p.id]));
     const needed = Math.max(2, Math.ceil(known.length / 2));
     let match: TftMatchSummary | null = null;
+    let unfinished = false;
     for (const id of candidates) {
       const m = await this.match(id, platform);
       if (!m || m.startedAt < since) continue;
+      // A player knocked out early can see the game in their history before
+      // it ends. Only a record with every placement from 1st to 8th is final.
+      if (!isFinished(m)) {
+        unfinished = true;
+        continue;
+      }
       const overlap = m.participants.filter((p) => lobbyPuuids.has(p.puuid)).length;
       // Earliest qualifying game: a later one may be the same players' next game.
       if (overlap >= needed && (!match || m.startedAt < match.startedAt)) match = m;
     }
     if (!match) {
+      if (unfinished) {
+        return notFound(
+          'The lobby’s game is still being played: Riot does not have every placement yet. Try again when it ends.',
+        );
+      }
       return notFound(
         'No finished Riot match with this lobby’s players yet. Riot can take a few minutes after the game ends.',
       );
@@ -222,6 +238,8 @@ export class RiotResultImporter implements OnModuleInit, OnModuleDestroy {
     if (stored) return summarize(stored.payload);
     const fetched = await this.riot.tftMatch(matchId, platform);
     if (!fetched) return null;
+    // Keep only final records, so an unfinished one is fetched again later.
+    if (!isFinished(fetched.summary)) return fetched.summary;
     await this.prisma.riotTftMatch.upsert({
       where: { matchId },
       create: {
@@ -234,6 +252,12 @@ export class RiotResultImporter implements OnModuleInit, OnModuleDestroy {
     });
     return fetched.summary;
   }
+}
+
+/** Every seat placed, 1st to 8th, once each: the game is over. */
+export function isFinished(m: TftMatchSummary): boolean {
+  const places = m.participants.map((p) => p.placement).sort((a, b) => a - b);
+  return places.length === TFT_LOBBY_SEATS && places.every((p, i) => p === i + 1);
 }
 
 function summarize(payload: unknown): TftMatchSummary {
