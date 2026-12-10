@@ -8,7 +8,7 @@ import type {
   TournamentEntrant,
   TournamentGameView,
 } from '@tacticians-arena/contracts';
-import { TFT_LOBBY_SEATS } from '@tacticians-arena/contracts';
+import { TFT_LOBBY_SEATS } from '@tacticians-arena/contracts/constants';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, FormError, Notice } from '@/components/form';

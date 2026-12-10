@@ -1,11 +1,7 @@
 'use client';
 
-import {
-  RIOT_PLATFORMS,
-  profileIconUrl,
-  type ErrorResponse,
-  type MeResponse,
-} from '@tacticians-arena/contracts';
+import { RIOT_PLATFORMS, profileIconUrl } from '@tacticians-arena/contracts/constants';
+import { type ErrorResponse, type MeResponse } from '@tacticians-arena/contracts';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Button, Field, FormError, Notice, formValues } from '@/components/form';
 import { api } from '@/lib/api';

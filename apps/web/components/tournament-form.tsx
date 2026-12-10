@@ -4,6 +4,8 @@ import {
   DEFAULT_POINTS_TABLE,
   RIOT_PLATFORMS,
   TFT_LOBBY_SEATS,
+} from '@tacticians-arena/contracts/constants';
+import {
   type CreateTournamentRequest,
   type ErrorResponse,
   type PointsStageConfig,

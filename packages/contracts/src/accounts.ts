@@ -1,26 +1,8 @@
 import { z } from 'zod';
+import { RIOT_PLATFORMS } from './constants.js';
 
-/**
- * Riot platforms a TFT player can compete on. Kept here rather than as a
- * database enum so the list can follow Riot's server changes without a migration.
- */
-export const RIOT_PLATFORMS = [
-  'BR1',
-  'EUN1',
-  'EUW1',
-  'JP1',
-  'KR',
-  'LA1',
-  'LA2',
-  'ME1',
-  'NA1',
-  'OC1',
-  'RU',
-  'SG2',
-  'TR1',
-  'TW2',
-  'VN2',
-] as const;
+export { RIOT_PLATFORMS, profileIconUrl } from './constants.js';
+
 export const riotPlatformSchema = z.enum(RIOT_PLATFORMS);
 export type RiotPlatform = z.infer<typeof riotPlatformSchema>;
 
@@ -144,11 +126,6 @@ export const VERIFICATION_ICON_IDS: readonly number[] = Array.from({ length: 29 
 
 /** How long a player has to switch icons once a check starts. */
 export const RIOT_ICON_CHECK_MINUTES = 10;
-
-/** Image of a profile icon from Riot's Data Dragon CDN. */
-export function profileIconUrl(iconId: number, ddragonVersion: string): string {
-  return `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/profileicon/${iconId}.png`;
-}
 
 export const riotIconCheckSchema = z.object({
   iconId: z.number().int(),
