@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import {
   type AuditLogResponse,
+  type ManageResponse,
   type OkResponse,
   type TournamentDetail,
   type TournamentListResponse,
@@ -57,6 +58,13 @@ export class TournamentsController {
   @Get()
   async list(@Req() req: Request): Promise<TournamentListResponse> {
     return this.tournaments.list(await this.viewer(req));
+  }
+
+  /** Organizer overview. Declared before :id so 'manage' is not read as an id. */
+  @Get('manage')
+  @UseGuards(SessionGuard, AdminGuard)
+  manage(@Auth() auth: AuthContext): Promise<ManageResponse> {
+    return this.tournaments.manage(auth.user);
   }
 
   @Get(':id')

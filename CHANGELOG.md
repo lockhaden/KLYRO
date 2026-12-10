@@ -20,6 +20,7 @@ Versions follow [semantic versioning](https://semver.org). Alpha releases can ch
   - Admins enter each lobby's placements, with filler seats and no-shows; the next round or game is formed automatically, and the latest game's results can be corrected.
   - Every admin action and result change is written to an audit log, shown on the tournament's Log tab.
 - Site header with navigation on every page.
+- Organize screen for admins (`/organize`): counts of live, check-in, registration and draft events; a "needs your attention" list with lobby result progress, check-in counts, start problems and a one-click next step (publish, open check-in, start, enter results); finished events. Backed by `GET /v1/tournaments/manage`.
 - Engine `top4CutStandings`: live standings for Top 4 cut while it runs (engine 0.5.0).
 - `pnpm dev` ends its startup output with the local addresses: web app, API and Mailpit.
 

@@ -2,6 +2,9 @@ import { randomInt } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   type AuditLogResponse,
+  type ManageResponse,
+  type ManagedTournament,
+  type NextAction,
   type CreateTournamentRequest,
   type LobbyResultRequest,
   type LobbyView,
@@ -202,6 +205,53 @@ export class TournamentsService {
         registerBlocker: mine ? null : await this.registerBlocker(t, viewer),
       },
     };
+  }
+
+  /** Every event the viewer runs, with its progress and the next thing to do. */
+  async manage(viewer: User): Promise<ManageResponse> {
+    const rows = await this.prisma.tournament.findMany({
+      where: canManage(viewer) ? {} : { id: { in: [] } },
+      include: withEverything,
+      orderBy: { startsAt: 'asc' },
+      take: 200,
+    });
+    const tournaments = rows.map((t): ManagedTournament => {
+      const game = t.games.at(-1);
+      const lobbiesTotal = game ? (game.lobbies as unknown as Lobby[]).length : 0;
+      const current =
+        t.status === 'LIVE' && game
+          ? {
+              sequence: game.sequence,
+              stage: game.stage,
+              gameInStage: game.gameInStage,
+              isFinal: game.isFinal,
+              lobbiesReported: game.results.length,
+              lobbiesTotal,
+            }
+          : null;
+      const nextAction: NextAction =
+        t.status === 'DRAFT'
+          ? 'publish'
+          : t.status === 'REGISTRATION'
+            ? 'open_check_in'
+            : t.status === 'CHECK_IN'
+              ? 'start'
+              : current && current.lobbiesReported < current.lobbiesTotal
+                ? 'results'
+                : 'none';
+      return {
+        ...this.summary(
+          t,
+          t.registrations.length,
+          t.registrations.filter((r) => r.checkedInAt).length,
+        ),
+        currentGame: current,
+        gamesPlayed: storedGames(t).filter(isComplete).length,
+        nextAction,
+        startProblem: BEFORE_START.includes(t.status) ? this.startProblem(t, configOf(t)) : null,
+      };
+    });
+    return { tournaments };
   }
 
   async auditLog(id: string, viewer: User): Promise<AuditLogResponse> {

@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useMe } from '@/lib/tournaments';
+import { isAdmin, useMe } from '@/lib/tournaments';
 
 /** Top bar on every page: brand, main sections and the account link. */
 export function SiteHeader() {
@@ -24,6 +24,7 @@ export function SiteHeader() {
           Tacticians Arena
         </a>
         {link('/tournaments', 'Tournaments')}
+        {isAdmin(me) && link('/organize', 'Organize')}
         <div className="ml-auto flex items-center gap-4">
           {me === undefined ? null : me ? (
             link('/profile', me.username)

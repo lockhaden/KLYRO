@@ -247,3 +247,36 @@ export const auditLogEntrySchema = z.object({
 });
 export const auditLogResponseSchema = z.object({ entries: z.array(auditLogEntrySchema) });
 export type AuditLogResponse = z.infer<typeof auditLogResponseSchema>;
+
+/**
+ * What an organizer should do next with an event. `results` means lobbies of
+ * the current game are waiting for placements.
+ */
+export const NEXT_ACTIONS = ['publish', 'open_check_in', 'start', 'results', 'none'] as const;
+export const nextActionSchema = z.enum(NEXT_ACTIONS);
+export type NextAction = z.infer<typeof nextActionSchema>;
+
+export const managedTournamentSchema = tournamentSummarySchema.extend({
+  /** The game being played now (LIVE), with how many lobbies have reported. */
+  currentGame: z
+    .object({
+      sequence: z.number(),
+      stage: z.number(),
+      gameInStage: z.number(),
+      isFinal: z.boolean(),
+      lobbiesReported: z.number(),
+      lobbiesTotal: z.number(),
+    })
+    .nullable(),
+  gamesPlayed: z.number(),
+  nextAction: nextActionSchema,
+  /** Why the event cannot start with its current players, if anything stops it. */
+  startProblem: z.string().nullable(),
+});
+export type ManagedTournament = z.infer<typeof managedTournamentSchema>;
+
+/** Response of GET /v1/tournaments/manage: every event the viewer runs. */
+export const manageResponseSchema = z.object({
+  tournaments: z.array(managedTournamentSchema),
+});
+export type ManageResponse = z.infer<typeof manageResponseSchema>;

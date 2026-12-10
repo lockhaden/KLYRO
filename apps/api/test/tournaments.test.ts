@@ -3,6 +3,7 @@ import {
   type CreateTournamentRequest,
   type TournamentDetail,
   tournamentDetailSchema,
+  manageResponseSchema,
   tournamentListResponseSchema,
 } from '@tacticians-arena/contracts';
 import { Client, seedUser, startApp, type Harness } from './harness';
@@ -319,5 +320,29 @@ describe.skipIf(!dbUrl)('tournaments (database)', () => {
     const t = await view(a, id);
     expect(t.entrants.map((e) => e.username)).toContain('Deleted player');
     expect(t.entrants.map((e) => e.username)).not.toContain('Del1');
+  });
+
+  it('gives admins an overview with progress and the next step', async () => {
+    const { c: a } = await admin();
+    const { c: p } = await player();
+    expect((await p.call('GET', '/tournaments/manage')).status).toBe(403);
+    const draft = await create(a, { ...top4, name: 'Draft Cup' });
+    const live = await create(a, { ...top4, name: 'Live Cup' });
+    await a.call('POST', `/tournaments/${live}/publish`);
+    for (let i = 0; i < 10; i++) {
+      const q = await player(`Over${i + 1}`);
+      await q.c.call('POST', `/tournaments/${live}/registration`);
+    }
+    await a.call('POST', `/tournaments/${live}/start`);
+    const res = await a.call('GET', '/tournaments/manage');
+    expect(res.status).toBe(200);
+    const body = manageResponseSchema.parse(res.body);
+    const byId = new Map(body.tournaments.map((t) => [t.id, t]));
+    expect(byId.get(draft)).toMatchObject({ nextAction: 'publish', currentGame: null });
+    expect(byId.get(live)).toMatchObject({
+      nextAction: 'results',
+      gamesPlayed: 0,
+      currentGame: { sequence: 0, lobbiesReported: 0, lobbiesTotal: 2, isFinal: false },
+    });
   });
 });

@@ -50,6 +50,18 @@ export default function TournamentPage() {
   const { id } = useParams<{ id: string }>();
   const { data: t, missing, reload } = useTournament(id);
   const [tab, setTab] = useState<Tab | null>(null);
+  // Deep links such as ?tab=lobbies from the Organize screen.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (
+      wanted === 'players' ||
+      wanted === 'lobbies' ||
+      wanted === 'standings' ||
+      wanted === 'log'
+    ) {
+      setTab(wanted);
+    }
+  }, []);
 
   if (missing) {
     return (
