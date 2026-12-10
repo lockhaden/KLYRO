@@ -4,6 +4,7 @@ import type { LobbyView, TournamentDetail, TournamentGameView } from '@tactician
 import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { ResultForm } from '@/components/result-form';
+import { RiotImportButton, RiotSourceNote } from '@/components/riot-import';
 import { Panel, StatusBadge } from '@/components/tournament-ui';
 import { gameLabel, ordinal, useTournament } from '@/lib/tournaments';
 
@@ -136,6 +137,8 @@ function CurrentGame({
           {game.isFinal
             ? 'This is the final lobby: its results decide the winner.'
             : 'When every lobby is in, the next lobbies appear here on their own.'}
+          {t.riotImport &&
+            ' Riot match history is checked every couple of minutes once a game has had time to finish, and found results fill in on their own. Results you enter by hand are never replaced.'}
         </p>
       </Panel>
 
@@ -190,12 +193,18 @@ function LobbyEntry({
             );
           })}
         </ol>
+        {lobby.result.source === 'RIOT_API' && (
+          <RiotSourceNote matchId={lobby.result.riotMatchId} />
+        )}
       </Panel>
     );
   }
 
   return (
     <Panel title={title}>
+      {t.riotImport && !lobby.result && (
+        <RiotImportButton t={t} game={game} lobbyIndex={lobby.index} onImported={reload} />
+      )}
       <ResultForm
         t={t}
         game={game}

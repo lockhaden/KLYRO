@@ -19,6 +19,10 @@ export interface AppConfig {
   trustProxy: string | boolean;
   /** Riot API key. Without one, Riot features fall back to manual steps. */
   riotApiKey: string | null;
+  /** Import lobby placements from Riot match history (needs riotApiKey). */
+  riotResultImport: boolean;
+  /** How often live lobbies are checked with Riot; 0 turns the automatic check off. */
+  resultImportIntervalMs: number;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -44,5 +48,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throttle: env.THROTTLE !== 'off',
     trustProxy: env.TRUST_PROXY ?? 'loopback',
     riotApiKey: env.RIOT_API_KEY || null,
+    riotResultImport: env.RIOT_RESULT_IMPORT !== 'off',
+    resultImportIntervalMs: Number(env.RESULT_IMPORT_INTERVAL_SECONDS ?? 120) * 1000,
   };
 }

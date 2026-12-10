@@ -86,6 +86,15 @@ function riotConfirmed(r: FullTournament['registrations'][number]): boolean {
   );
 }
 
+/** Where a lobby result comes from. */
+export type ResultOrigin =
+  | { source: 'MANUAL' }
+  | {
+      source: 'RIOT_API';
+      matchId: string;
+      /** Leave an existing result alone. */ onlyIfEmpty: boolean;
+    };
+
 function configOf(t: { config: unknown }): TournamentConfig {
   return tournamentConfigSchema.parse(t.config);
 }
@@ -130,7 +139,7 @@ export class TournamentsService {
     };
   }
 
-  async detail(id: string, viewer: User | null): Promise<TournamentDetail> {
+  async detail(id: string, viewer: User | null): Promise<Omit<TournamentDetail, 'riotImport'>> {
     const t = await this.load(this.prisma, id, viewer);
     const manage = canManage(viewer);
     const games = storedGames(t);
@@ -210,6 +219,8 @@ export class TournamentsService {
                       ]),
                     ),
                     enteredAt: row.updatedAt.toISOString(),
+                    source: row.source,
+                    riotMatchId: row.riotMatchId,
                   }
                 : null,
             };
@@ -472,13 +483,15 @@ export class TournamentsService {
    * lobby of a game is in, the next game is formed or the event completes.
    */
   async submitResult(
-    admin: User,
+    admin: User | null,
     id: string,
     sequence: number,
     lobbyIndex: number,
     input: LobbyResultRequest,
-  ): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+    origin: ResultOrigin = { source: 'MANUAL' },
+  ): Promise<'saved' | 'unchanged' | 'kept'> {
+    return this.prisma.$transaction(async (tx) => {
+      // Imports run without a signed-in admin; drafts are never live, so any viewer that can manage works.
       const t = await this.load(tx, id, admin, true);
       if (t.status !== 'LIVE' && t.status !== 'COMPLETED') throw this.wrongStatus(t.status);
       const game = t.games.find((g) => g.sequence === sequence);
@@ -509,25 +522,37 @@ export class TournamentsService {
       }
 
       const before = game.results.find((r) => r.lobbyIndex === lobbyIndex);
+      // An automatic import never replaces a result that is already in.
+      if (before && origin.source === 'RIOT_API' && origin.onlyIfEmpty) return 'kept';
       // Saving the same placements again changes nothing and is not logged.
       const key = (list: Placement[]) =>
         JSON.stringify([...list].sort((a, b) => (a.entrantId < b.entrantId ? -1 : 1)));
-      if (before && key(before.placements as unknown as Placement[]) === key(placements)) return;
+      if (before && key(before.placements as unknown as Placement[]) === key(placements)) {
+        return 'unchanged';
+      }
+      const row = {
+        placements: json(placements),
+        enteredById: admin?.id ?? null,
+        source: origin.source,
+        riotMatchId: origin.source === 'RIOT_API' ? origin.matchId : null,
+      };
       await tx.lobbyGameResult.upsert({
         where: { gameId_lobbyIndex: { gameId: game.id, lobbyIndex } },
-        create: {
-          gameId: game.id,
-          lobbyIndex,
-          placements: json(placements),
-          enteredById: admin.id,
-        },
-        update: { placements: json(placements), enteredById: admin.id, verifiedAt: new Date() },
+        create: { gameId: game.id, lobbyIndex, ...row },
+        update: { ...row, verifiedAt: new Date() },
       });
       const named = (list: Placement[]) =>
         list.map((p) => ({ ...p, username: names.get(p.entrantId) ?? null }));
-      await this.audit(tx, admin, id, before ? 'result.corrected' : 'result.entered', {
+      const action =
+        origin.source === 'RIOT_API'
+          ? 'result.imported'
+          : before
+            ? 'result.corrected'
+            : 'result.entered';
+      await this.audit(tx, admin, id, action, {
         game: sequence + 1,
         lobby: lobbyIndex + 1,
+        ...(origin.source === 'RIOT_API' && { riotMatchId: origin.matchId }),
         ...(before && { before: named(before.placements as unknown as Placement[]) }),
         after: named(placements),
       });
@@ -535,7 +560,7 @@ export class TournamentsService {
       // Replay with the new result and move the event on if the game is complete.
       const fresh = await this.load(tx, id, admin);
       const latest = storedGames(fresh).at(-1) as StoredGame;
-      if (!isComplete(latest)) return;
+      if (!isComplete(latest)) return 'saved';
       const playing = fresh.registrations.filter((r) => r.playing);
       const step = this.engineStep(fresh, entrantsOf(playing), storedGames(fresh));
       if (step.kind === 'complete') {
@@ -546,7 +571,7 @@ export class TournamentsService {
           });
           await this.audit(tx, admin, id, 'tournament.completed', {});
         }
-        return;
+        return 'saved';
       }
       await tx.tournamentGame.create({
         data: {
@@ -558,6 +583,7 @@ export class TournamentsService {
           lobbies: json(step.lobbies),
         },
       });
+      return 'saved';
     });
   }
 
@@ -582,6 +608,7 @@ export class TournamentsService {
             riotGameName: riot.gameName,
             riotTagLine: riot.tagLine,
             riotVerified: riot.verifiedAt !== null,
+            riotPuuid: riot.verifiedAt !== null ? riot.puuid : null,
             seed: Math.max(0, ...t.registrations.map((r) => r.seed)) + 1,
           },
         });
@@ -758,13 +785,13 @@ export class TournamentsService {
 
   private async audit(
     db: Db,
-    actor: User,
+    actor: User | null,
     tournamentId: string,
     action: string,
     data: unknown,
   ): Promise<void> {
     await db.auditLogEntry.create({
-      data: { actorId: actor.id, tournamentId, action, data: json(data ?? {}) },
+      data: { actorId: actor?.id ?? null, tournamentId, action, data: json(data ?? {}) },
     });
   }
 }

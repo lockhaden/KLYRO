@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button, FormError, Notice } from '@/components/form';
 import { Panel, Pill, StatusBadge, Warning } from '@/components/tournament-ui';
 import { ResultForm } from '@/components/result-form';
+import { RiotSourceNote } from '@/components/riot-import';
 import { api } from '@/lib/api';
 import {
   FORMAT_LABELS,
@@ -567,6 +568,9 @@ function LobbyCard({
             </p>
           )}
           {!lobby.result && <p className="text-xs text-muted">Waiting for results.</p>}
+          {lobby.result?.source === 'RIOT_API' && (
+            <RiotSourceNote matchId={lobby.result.riotMatchId} />
+          )}
         </>
       )}
     </Panel>

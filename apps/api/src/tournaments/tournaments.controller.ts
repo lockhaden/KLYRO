@@ -15,6 +15,7 @@ import {
 } from '@nestjs/common';
 import {
   type AuditLogResponse,
+  type ImportResultResponse,
   type ManageResponse,
   type OkResponse,
   type TournamentDetail,
@@ -28,6 +29,7 @@ import { z } from 'zod';
 import { parseBody } from '../common/zod';
 import { Auth, type AuthContext, SessionGuard, SessionService } from '../auth/session';
 import { AdminGuard } from '../admin/admin.guard';
+import { RiotResultImporter } from './riot-import.service';
 import { TournamentsService } from './tournaments.service';
 
 const ok: OkResponse = { ok: true };
@@ -49,6 +51,7 @@ export class TournamentsController {
   constructor(
     @Inject(TournamentsService) private readonly tournaments: TournamentsService,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(RiotResultImporter) private readonly importer: RiotResultImporter,
   ) {}
 
   private async viewer(req: Request) {
@@ -69,7 +72,8 @@ export class TournamentsController {
 
   @Get(':id')
   async detail(@Req() req: Request, @Param('id') id: string): Promise<TournamentDetail> {
-    return this.tournaments.detail(id, await this.viewer(req));
+    const detail = await this.tournaments.detail(id, await this.viewer(req));
+    return { ...detail, riotImport: this.importer.enabled };
   }
 
   // Players ------------------------------------------------------------------
@@ -170,6 +174,18 @@ export class TournamentsController {
     const { checkedIn } = parseBody(checkInBody, body);
     await this.tournaments.setCheckIn(auth.user, id, registrationId, checkedIn);
     return ok;
+  }
+
+  /** Looks for the lobby's game in Riot match history and saves its placements. */
+  @Post(':id/games/:sequence/lobbies/:lobbyIndex/import')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SessionGuard, AdminGuard)
+  async importResult(
+    @Auth() auth: AuthContext,
+    @Param() params: unknown,
+  ): Promise<ImportResultResponse> {
+    const { id, sequence, lobbyIndex } = parseBody(resultParams, params);
+    return this.importer.importLobby(auth.user, id, sequence, lobbyIndex);
   }
 
   @Put(':id/games/:sequence/lobbies/:lobbyIndex/result')

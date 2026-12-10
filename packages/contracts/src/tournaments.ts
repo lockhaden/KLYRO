@@ -187,6 +187,9 @@ export const lobbyViewSchema = z.object({
       /** Placement among tournament players (fillers skipped, no-shows last), by entrant. */
       counted: z.record(z.string(), z.number()),
       enteredAt: z.string(),
+      /** MANUAL when typed in by an admin, RIOT_API when imported from a Riot match. */
+      source: z.enum(['MANUAL', 'RIOT_API']),
+      riotMatchId: z.string().nullable(),
     })
     .nullable(),
 });
@@ -229,6 +232,8 @@ export const tournamentDetailSchema = tournamentSummarySchema.extend({
   standings: z.array(standingViewSchema),
   /** Problem that keeps the event from starting with its current players, if any. */
   startProblem: z.string().nullable(),
+  /** Lobby results can be imported from Riot match history (needs a Riot API key). */
+  riotImport: z.boolean(),
   viewer: z.object({
     signedIn: z.boolean(),
     canManage: z.boolean(),
@@ -238,6 +243,14 @@ export const tournamentDetailSchema = tournamentSummarySchema.extend({
   }),
 });
 export type TournamentDetail = z.infer<typeof tournamentDetailSchema>;
+
+export const importResultResponseSchema = z.object({
+  imported: z.boolean(),
+  matchId: z.string().nullable(),
+  /** What happened, worded for the admin. */
+  message: z.string(),
+});
+export type ImportResultResponse = z.infer<typeof importResultResponseSchema>;
 
 export const auditLogEntrySchema = z.object({
   id: z.string(),

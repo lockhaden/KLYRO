@@ -4,6 +4,7 @@ import {
   type RiotClient,
   type RiotSummonerInfo,
   RiotUnavailableError,
+  type TftMatchSummary,
 } from '../src/riot/riot-client';
 
 /** An in-memory Riot: accounts by Riot ID, TFT profiles by PUUID and platform. */
@@ -12,10 +13,15 @@ export class FakeRiotClient implements RiotClient {
   down = false;
   private accounts = new Map<string, RiotAccountInfo>();
   private summoners = new Map<string, RiotSummonerInfo>();
+  private matches: TftMatchSummary[] = [];
+  /** Riot calls made, for checking how much each import costs. */
+  calls = 0;
 
   clear(): void {
     this.accounts.clear();
     this.summoners.clear();
+    this.matches = [];
+    this.calls = 0;
     this.enabled = true;
     this.down = false;
   }
@@ -44,5 +50,26 @@ export class FakeRiotClient implements RiotClient {
   async tftSummonerByPuuid(puuid: string, platform: RiotPlatform) {
     if (this.down) throw new RiotUnavailableError('down');
     return this.summoners.get(`${puuid}@${platform}`) ?? null;
+  }
+
+  /** A TFT match Riot will report for each of its participants. */
+  addMatch(match: TftMatchSummary): void {
+    this.matches.push(match);
+  }
+
+  async tftMatchIds(puuid: string, _platform: RiotPlatform, since: number) {
+    if (this.down) throw new RiotUnavailableError('down');
+    this.calls += 1;
+    return this.matches
+      .filter((m) => m.startedAt >= since && m.participants.some((p) => p.puuid === puuid))
+      .sort((a, b) => b.startedAt - a.startedAt)
+      .map((m) => m.matchId);
+  }
+
+  async tftMatch(matchId: string) {
+    if (this.down) throw new RiotUnavailableError('down');
+    this.calls += 1;
+    const match = this.matches.find((m) => m.matchId === matchId);
+    return match ? { summary: match, raw: { fake: true, ...match } } : null;
   }
 }

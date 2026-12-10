@@ -245,6 +245,9 @@ model TournamentRegistration {
   riotGameName String    @map("riot_game_name")
   riotTagLine  String    @map("riot_tag_line")
   riotVerified Boolean   @map("riot_verified")
+  /// Riot's account id for the snapshot Riot ID, once known: copied from a
+  /// confirmed Riot ID, or looked up when results are imported.
+  riotPuuid    String?   @map("riot_puuid")
   /// 1 = top seed. Registration order unless an admin changes it.
   seed         Int
   checkedInAt  DateTime? @map("checked_in_at")
@@ -295,6 +298,8 @@ model LobbyGameResult {
   lobbyIndex  Int          @map("lobby_index")
   placements  Json
   source      ResultSource @default(MANUAL)
+  /// The Riot match the placements came from (source RIOT_API).
+  riotMatchId String?      @map("riot_match_id")
   enteredById String?      @map("entered_by_id") @db.Uuid
   verifiedAt  DateTime     @default(now()) @map("verified_at")
   updatedAt   DateTime     @updatedAt @map("updated_at")
@@ -320,4 +325,17 @@ model AuditLogEntry {
 
   @@index([tournamentId, createdAt])
   @@map("audit_log_entries")
+}
+
+/// Raw tft-match-v1 payloads, kept apart from platform records as fetched.
+/// Lobby results point at them by match id.
+model RiotTftMatch {
+  matchId   String   @id @map("match_id")
+  platform  String
+  /// When the game was played, from the payload.
+  playedAt  DateTime @map("played_at")
+  payload   Json
+  fetchedAt DateTime @default(now()) @map("fetched_at")
+
+  @@map("riot_tft_matches")
 }
