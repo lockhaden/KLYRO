@@ -120,3 +120,12 @@ export function useTournament(id: string) {
 
   return { data, missing, reload: () => setVersion((v) => v + 1) };
 }
+
+/** Sends signed-in users away from pages meant for visitors (sign in, sign up). */
+export function useRedirectIfSignedIn(to = '/profile'): void {
+  useEffect(() => {
+    void api<MeResponse>('GET', '/me').then((res) => {
+      if (res.ok) window.location.replace(to);
+    });
+  }, [to]);
+}
