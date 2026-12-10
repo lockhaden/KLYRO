@@ -81,7 +81,8 @@ export default function TournamentPage() {
 
   const defaultTab: Tab =
     t.status === 'LIVE' ? 'lobbies' : t.status === 'COMPLETED' ? 'standings' : 'players';
-  const current = tab ?? defaultTab;
+  // The log is for admins only, even when a link asks for it.
+  const current = tab && (tab !== 'log' || t.viewer.canManage) ? tab : defaultTab;
   const tabs: Array<[Tab, string]> = [
     ['players', `Players (${t.registeredCount})`],
     ['lobbies', 'Lobbies'],

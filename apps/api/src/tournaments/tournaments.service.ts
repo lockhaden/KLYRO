@@ -48,7 +48,13 @@ export function canManage(user: User | null): boolean {
 const notFound = () => apiError(HttpStatus.NOT_FOUND, 'not_found', 'Tournament not found.');
 
 const withEverything = {
-  registrations: { orderBy: [{ seed: 'asc' }, { createdAt: 'asc' }] },
+  registrations: {
+    orderBy: [{ seed: 'asc' }, { createdAt: 'asc' }],
+    // To show a Riot ID as confirmed once the player confirms it after registering.
+    include: {
+      user: { select: { riotAccount: { select: { riotIdNormalized: true, verifiedAt: true } } } },
+    },
+  },
   games: { orderBy: { sequence: 'asc' }, include: { results: true } },
 } satisfies Prisma.TournamentInclude;
 
@@ -65,6 +71,19 @@ function storedGames(t: FullTournament): StoredGame[] {
       placements: r.placements as unknown as Placement[],
     })),
   }));
+}
+
+/**
+ * The Riot ID snapshot counts as confirmed if it was at registration, or if the
+ * player has since confirmed that same Riot ID on their profile.
+ */
+function riotConfirmed(r: FullTournament['registrations'][number]): boolean {
+  const account = r.user?.riotAccount;
+  return (
+    r.riotVerified ||
+    (account?.verifiedAt != null &&
+      account.riotIdNormalized === `${r.riotGameName}#${r.riotTagLine}`.toLowerCase())
+  );
 }
 
 function configOf(t: { config: unknown }): TournamentConfig {
@@ -87,7 +106,8 @@ export class TournamentsService {
     const rows = await this.prisma.tournament.findMany({
       where: canManage(viewer) ? {} : { status: { not: 'DRAFT' } },
       include: { registrations: { select: { checkedInAt: true } } },
-      orderBy: { startsAt: 'asc' },
+      // The 200 latest by date; older events drop off the end, not new ones.
+      orderBy: { startsAt: 'desc' },
       take: 200,
     });
     const rank = (s: TournamentStatus) =>
@@ -160,7 +180,7 @@ export class TournamentsService {
         id: r.id,
         username: r.username,
         riotId: `${r.riotGameName}#${r.riotTagLine}`,
-        riotVerified: r.riotVerified,
+        riotVerified: riotConfirmed(r),
         seed: r.seed,
         checkedIn: r.checkedInAt !== null,
         playing: r.playing,
@@ -212,7 +232,8 @@ export class TournamentsService {
     const rows = await this.prisma.tournament.findMany({
       where: canManage(viewer) ? {} : { id: { in: [] } },
       include: withEverything,
-      orderBy: { startsAt: 'asc' },
+      // The 200 latest by date; older events drop off the end, not new ones.
+      orderBy: { startsAt: 'desc' },
       take: 200,
     });
     const tournaments = rows.map((t): ManagedTournament => {
@@ -488,6 +509,10 @@ export class TournamentsService {
       }
 
       const before = game.results.find((r) => r.lobbyIndex === lobbyIndex);
+      // Saving the same placements again changes nothing and is not logged.
+      const key = (list: Placement[]) =>
+        JSON.stringify([...list].sort((a, b) => (a.entrantId < b.entrantId ? -1 : 1)));
+      if (before && key(before.placements as unknown as Placement[]) === key(placements)) return;
       await tx.lobbyGameResult.upsert({
         where: { gameId_lobbyIndex: { gameId: game.id, lobbyIndex } },
         create: {

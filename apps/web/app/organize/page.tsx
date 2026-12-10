@@ -83,7 +83,7 @@ export default function OrganizePage() {
     );
   const finished = data
     .filter((t) => t.status === 'COMPLETED' || t.status === 'CANCELLED')
-    .reverse();
+    .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
 
   return (
     <Shell>

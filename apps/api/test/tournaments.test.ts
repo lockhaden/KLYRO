@@ -97,6 +97,49 @@ describe.skipIf(!dbUrl)('tournaments (database)', () => {
     expect(anon.viewer.registerBlocker).toBe('Sign in to register.');
   });
 
+  it('keeps fields an edit leaves out', async () => {
+    const { c: a } = await admin();
+    const id = await create(a);
+    expect((await a.call('PATCH', `/tournaments/${id}`, { name: 'Renamed Cup' })).status).toBe(200);
+    const t = await view(a, id);
+    expect(t).toMatchObject({ name: 'Renamed Cup', description: 'Weekly event', maxPlayers: 64 });
+  });
+
+  it('shows a Riot ID as confirmed once the player confirms it after registering', async () => {
+    const { c: a } = await admin();
+    const id = await create(a);
+    await a.call('POST', `/tournaments/${id}/publish`);
+    const p = await player('Later');
+    await p.c.call('POST', `/tournaments/${id}/registration`);
+    expect((await view(a, id)).entrants[0]!.riotVerified).toBe(false);
+    await h.prisma.riotAccount.update({
+      where: { userId: p.id },
+      data: { verifiedAt: new Date() },
+    });
+    expect((await view(a, id)).entrants[0]!.riotVerified).toBe(true);
+  });
+
+  it('does not log a result saved again unchanged', async () => {
+    const { c: a } = await admin();
+    const id = await create(a);
+    await a.call('POST', `/tournaments/${id}/publish`);
+    for (let i = 0; i < 12; i++) {
+      const p = await player(`Same${i + 1}`);
+      await p.c.call('POST', `/tournaments/${id}/registration`);
+    }
+    await a.call('POST', `/tournaments/${id}/start`);
+    const lobby = (await view(a, id)).games[0]!.lobbies[0]!;
+    const body = {
+      placements: lobby.entrants.map((entrantId, i) => ({ entrantId, placement: i + 1 })),
+    };
+    const path = `/tournaments/${id}/games/0/lobbies/0/result`;
+    expect((await a.call('PUT', path, body)).status).toBe(200);
+    expect((await a.call('PUT', path, body)).status).toBe(200);
+    const log = await a.call('GET', `/tournaments/${id}/audit-log`);
+    const actions = log.body.entries.map((e: { action: string }) => e.action);
+    expect(actions.filter((x: string) => x.startsWith('result.'))).toEqual(['result.entered']);
+  });
+
   it('validates the points table and stages', async () => {
     const { c: a } = await admin();
     const res = await a.call('POST', '/tournaments', {

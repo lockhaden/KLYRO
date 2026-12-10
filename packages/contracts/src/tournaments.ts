@@ -106,7 +106,8 @@ export type TournamentConfig = z.infer<typeof tournamentConfigSchema>;
 
 export const createTournamentRequestSchema = z.object({
   name: z.string().trim().min(3, 'Names are 3 to 80 characters.').max(80),
-  description: z.string().trim().max(2000).nullable().default(null),
+  /** Optional. Left out on an edit, it stays as it is. */
+  description: z.string().trim().max(2000).nullable().optional(),
   platform: riotPlatformSchema,
   startsAt: z.iso.datetime({ offset: true, message: 'Pick a start date and time.' }),
   maxPlayers: z
