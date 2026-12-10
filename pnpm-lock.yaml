@@ -93,6 +93,9 @@ importers:
       '@tacticians-arena/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@tacticians-arena/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       '@tacticians-arena/ui':
         specifier: workspace:*
         version: link:../../packages/ui

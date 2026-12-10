@@ -367,20 +367,13 @@ describe.skipIf(!dbUrl)('accounts (database)', () => {
       expect(res.status).toBe(409);
     });
 
-    it('needs a verified email to become an organizer', async () => {
-      const c = await signedIn('ana@example.com', 'Ana_TFT', false);
+    it('refuses organizer sign-up while hosting is limited to admins', async () => {
+      const c = await signedIn();
       const refused = await c.call('POST', '/me/organizer');
       expect(refused.status).toBe(403);
-      expect(refused.body.code).toBe('email_not_verified');
-      await c.call('POST', '/auth/resend-verification');
-      await flush();
-      const token = tokenFromMail(h.mail, 'ana@example.com', '/verify-email');
-      await client().call('POST', '/auth/verify-email', { token });
-      const ok = await c.call('POST', '/me/organizer');
-      expect(ok.status).toBe(200);
-      expect(ok.body.roles).toEqual(['PLAYER', 'ORGANIZER']);
-      const twice = await c.call('POST', '/me/organizer');
-      expect(twice.body.roles).toEqual(['PLAYER', 'ORGANIZER']);
+      expect(refused.body.code).toBe('organizer_signup_paused');
+      const me = await c.call('GET', '/me');
+      expect(me.body.roles).toEqual(['PLAYER']);
     });
 
     it('deletes the account after a password check', async () => {

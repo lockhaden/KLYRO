@@ -106,6 +106,41 @@ export function top4CutNext(
   rounds: readonly CompletedRound[],
   config: Top4CutConfig = {},
 ): Top4CutStep {
+  const { c, stats, eliminated, remaining, finalOrder } = replay(entrants, rounds, config);
+  if (finalOrder) {
+    return { kind: 'complete', standings: buildStandings(finalOrder, eliminated, stats) };
+  }
+
+  const round = rounds.length;
+  const isFinal = remaining.length <= c.finalSize;
+  const lobbies = splitIntoLobbies(remaining, {
+    method: isFinal ? 'snake' : c.assignment,
+    lobbySize: c.lobbySize,
+    ...(c.seed === undefined ? {} : { seed: deriveSeed(c.seed, round) }),
+  });
+  return { kind: 'round', round, isFinal, lobbies };
+}
+
+/**
+ * Standings so far: final once the final lobby is in, otherwise live. While
+ * the competition runs, everyone still in shares the top band (1st-16th with
+ * 16 left, no `eliminatedAfter`), followed by the eliminated, each round's
+ * eliminations sharing one band as in the final standings.
+ */
+export function top4CutStandings(
+  entrants: readonly Entrant[],
+  rounds: readonly CompletedRound[],
+  config: Top4CutConfig = {},
+): Standing[] {
+  const { stats, eliminated, remaining, finalOrder } = replay(entrants, rounds, config);
+  return buildStandings(finalOrder ?? remaining, eliminated, stats, finalOrder === undefined);
+}
+
+function replay(
+  entrants: readonly Entrant[],
+  rounds: readonly CompletedRound[],
+  config: Top4CutConfig,
+) {
   const c = resolve(config);
   assertEntrants(entrants);
 
@@ -150,34 +185,31 @@ export function top4CutNext(
     remaining = advancing.map((a) => a.id);
   });
 
-  if (finalOrder) {
-    return { kind: 'complete', standings: buildStandings(finalOrder, eliminated, stats) };
-  }
-
-  const round = rounds.length;
-  const isFinal = remaining.length <= c.finalSize;
-  const lobbies = splitIntoLobbies(remaining, {
-    method: isFinal ? 'snake' : c.assignment,
-    lobbySize: c.lobbySize,
-    ...(c.seed === undefined ? {} : { seed: deriveSeed(c.seed, round) }),
-  });
-  return { kind: 'round', round, isFinal, lobbies };
+  return { c, stats, eliminated, remaining, finalOrder: finalOrder as EntrantId[] | undefined };
 }
 
+/**
+ * Finalists (or, when `live`, everyone still in) first, then each round's
+ * eliminations, latest round first.
+ */
 function buildStandings(
-  finalOrder: EntrantId[],
+  topOrder: EntrantId[],
   eliminated: Map<EntrantId, Elimination>,
   stats: Map<EntrantId, EntrantStats>,
+  live = false,
 ): Standing[] {
-  const finalists = finalOrder.map((id) => ({ id, round: Infinity, placement: 0 }));
   // Finalists are already ordered by final placement; each gets a distinct rank.
-  const finalistRows = finalists.map((f, i) => ({ ...f, placement: i + 1 }));
+  // Entrants still in a live competition share one band.
+  const topRows = topOrder.map((id, i) => ({ id, round: Infinity, placement: i + 1 }));
   const outRows = [...eliminated.entries()]
     .map(([id, e]) => ({ id, round: e.round, placement: e.placement }))
     .sort((a, b) => b.round - a.round || a.placement - b.placement || (a.id < b.id ? -1 : 1));
-  const rows = [...finalistRows, ...outRows];
+  const rows = [...topRows, ...outRows];
   // Everyone knocked out in the same round shares one band (for example 9th-16th).
-  const ranks = competitionRanks(rows, (a, b) => a.round !== Infinity && a.round === b.round);
+  const ranks = competitionRanks(
+    rows,
+    (a, b) => a.round === b.round && (a.round !== Infinity || live),
+  );
   const bandEnd = new Map<number, number>();
   ranks.forEach((rank) => bandEnd.set(rank, (bandEnd.get(rank) ?? rank - 1) + 1));
   return rows.map((row, i) => {

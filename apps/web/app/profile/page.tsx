@@ -66,9 +66,6 @@ export default function ProfilePage() {
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
       <header className="flex items-center justify-between">
         <div>
-          <a href="/" className="text-sm font-medium uppercase tracking-widest text-primary">
-            Tacticians Arena
-          </a>
           <h1 className="text-3xl font-semibold">{me.username}</h1>
           <p className="text-sm text-muted">
             {me.roles.map((r) => r.charAt(0) + r.slice(1).toLowerCase()).join(' · ')}
@@ -79,7 +76,7 @@ export default function ProfilePage() {
       {!me.emailVerified && <VerifyBanner email={me.email} />}
       <ProfileForm me={me} onSaved={setMe} />
       <RiotAccountForm me={me} onSaved={setMe} />
-      <Organizer me={me} onSaved={setMe} />
+      <Organizer me={me} />
       {me.hasPassword && <ChangePassword />}
       <DeleteAccount hasPassword={me.hasPassword} />
     </main>
@@ -108,7 +105,7 @@ function VerifyBanner({ email }: { email: string }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-warning/50 bg-warning/10 p-4 text-sm">
       <p>
-        Confirm <strong>{email}</strong> to host tournaments. Check your inbox for the link.
+        Confirm <strong>{email}</strong> to register for tournaments. Check your inbox for the link.
       </p>
       <div>
         <Button
@@ -341,36 +338,22 @@ function RiotIconCheck({ me, onSaved }: { me: MeResponse; onSaved: (me: MeRespon
   );
 }
 
-function Organizer({ me, onSaved }: { me: MeResponse; onSaved: (me: MeResponse) => void }) {
-  const { status, run } = useAction();
-  const isOrganizer = me.roles.includes('ORGANIZER');
+/** Self-serve organizer sign-up is paused: only admins run tournaments for now. */
+function Organizer({ me }: { me: MeResponse }) {
   return (
     <Section title="Host tournaments">
-      {isOrganizer ? (
+      {me.roles.includes('ADMIN') ? (
         <p className="text-sm text-muted">
-          You are an organizer. Tournament tools arrive in the next update.
+          As an admin you can create and run tournaments from the{' '}
+          <a href="/tournaments" className="text-primary">
+            Tournaments
+          </a>{' '}
+          page.
         </p>
       ) : (
-        <>
-          <p className="text-sm text-muted">Anyone can host. You need a confirmed email first.</p>
-          <StatusLine status={status} />
-          <div>
-            <Button
-              type="button"
-              pending={status.pending}
-              disabled={!me.emailVerified || status.pending}
-              onClick={async () => {
-                const saved = await run(
-                  () => api<MeResponse>('POST', '/me/organizer'),
-                  'You can now host tournaments.',
-                );
-                if (saved) onSaved(saved);
-              }}
-            >
-              Become an organizer
-            </Button>
-          </div>
-        </>
+        <p className="text-sm text-muted">
+          Hosting is limited to the Tacticians Arena team for now. Organizer accounts open later.
+        </p>
       )}
     </Section>
   );

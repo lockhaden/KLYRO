@@ -5,10 +5,7 @@ import type { InputHTMLAttributes, ReactNode } from 'react';
 
 export function AuthCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 px-6 py-12">
-      <a href="/" className="text-sm font-medium uppercase tracking-widest text-primary">
-        Tacticians Arena
-      </a>
+    <main className="mx-auto flex max-w-md flex-col justify-center gap-6 px-6 py-16">
       <h1 className="text-3xl font-semibold">{title}</h1>
       {children}
     </main>

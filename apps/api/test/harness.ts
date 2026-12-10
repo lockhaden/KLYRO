@@ -9,6 +9,37 @@ import { configureApp } from '../src/setup';
 import { RIOT_CLIENT, type RiotClient } from '../src/riot/riot-client';
 import { PICK_INDEX } from '../src/riot/riot-verification.service';
 import { FakeRiotClient } from './fake-riot';
+import { SESSION_COOKIE, hashToken, newToken } from '../src/auth/tokens';
+
+/**
+ * A verified user with a live session, created straight in the database: much
+ * faster than signing up when a test needs many players. Returns the session token.
+ */
+export async function seedUser(
+  prisma: PrismaClient,
+  username: string,
+  roles: Array<'PLAYER' | 'ADMIN'> = ['PLAYER'],
+): Promise<{ id: string; token: string }> {
+  const user = await prisma.user.create({
+    data: {
+      email: `${username.toLowerCase()}@example.com`,
+      username,
+      usernameNormalized: username.toLowerCase(),
+      termsAcceptedAt: new Date(),
+      emailVerifiedAt: new Date(),
+      roles,
+    },
+  });
+  const token = newToken();
+  await prisma.session.create({
+    data: {
+      userId: user.id,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(Date.now() + 3_600_000),
+    },
+  });
+  return { id: user.id, token };
+}
 
 export const WEB = 'http://localhost:3000';
 
@@ -75,6 +106,12 @@ export class Client {
 
   get hasSession(): boolean {
     return this.cookie !== undefined;
+  }
+
+  /** Uses a session token minted directly in the database (see seedUser). */
+  useSession(token: string): this {
+    this.cookie = `${SESSION_COOKIE}=${token}`;
+    return this;
   }
 
   async call<T = any>(
