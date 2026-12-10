@@ -46,7 +46,7 @@ export function RiotImportButton({
         type="button"
         onClick={fetchFromRiot}
         disabled={busy}
-        className="self-start btn-secondary !px-3 !py-1.5 !text-xs disabled:opacity-60"
+        className="btn-primary self-start"
       >
         {busy ? 'Asking Riot…' : 'Fetch from Riot'}
       </button>

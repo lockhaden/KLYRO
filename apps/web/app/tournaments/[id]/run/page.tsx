@@ -130,14 +130,13 @@ function CurrentGame({
           <SeatBar taken={reported} max={total} />
         </div>
         <p className="text-sm text-muted">
-          Each lobby leader invites their lobby to a Normal TFT game. Enter the in-game placement
-          Riot shows for each player, 1st to 8th. Filler players are skipped, so gaps are fine.
-          Players who did not play are no-shows and count as last.{' '}
+          Each lobby leader invites their lobby to a Normal TFT game.{' '}
+          {t.riotImport
+            ? 'Placements come from Riot match history: it is checked every couple of minutes once a game has had time to finish, and a lobby fills in on its own once every player is found. Fetch from Riot checks a lobby right away. Enter placements by hand only when Riot cannot find the game; hand-entered results are never replaced.'
+            : 'Enter the in-game placement Riot shows for each player, 1st to 8th. Filler players are skipped, so gaps are fine. Players who did not play are no-shows and count as last.'}{' '}
           {game.isFinal
             ? 'This is the final lobby: its results decide the winner.'
             : 'When every lobby is in, the next lobbies appear here on their own.'}
-          {t.riotImport &&
-            ' Riot match history is checked every couple of minutes once a game has had time to finish, and found results fill in on their own. Results you enter by hand are never replaced.'}
         </p>
       </Panel>
 
@@ -174,8 +173,8 @@ function LobbyEntry({
       <Panel
         title={`${title} ✓`}
         actions={
-          <button className="text-sm text-primary" onClick={() => setEditing(true)}>
-            Correct
+          <button className="link text-sm" onClick={() => setEditing(true)}>
+            Correct by hand
           </button>
         }
       >
@@ -205,21 +204,35 @@ function LobbyEntry({
         Lobby leader: <span className="text-foreground">{names.get(lobby.leaderId)?.username}</span>{' '}
         ({names.get(lobby.leaderId)?.riotId})
       </p>
-      {t.riotImport && !lobby.result && (
-        <RiotImportButton t={t} game={game} lobbyIndex={lobby.index} onImported={reload} />
+      {t.riotImport && !lobby.result && !editing ? (
+        <>
+          <p className="flex items-center gap-2 border-l-2 border-secondary bg-secondary/10 p-3 text-sm">
+            <span className="live-dot text-secondary" />
+            Waiting for the result from Riot match history.
+          </p>
+          <RiotImportButton t={t} game={game} lobbyIndex={lobby.index} onImported={reload} />
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="link self-start text-sm"
+          >
+            Riot can't find it? Enter placements by hand
+          </button>
+        </>
+      ) : (
+        <ResultForm
+          t={t}
+          game={game}
+          lobby={lobby}
+          names={names}
+          compact
+          onDone={() => {
+            setEditing(false);
+            reload();
+          }}
+          onCancel={lobby.result || t.riotImport ? () => setEditing(false) : undefined}
+        />
       )}
-      <ResultForm
-        t={t}
-        game={game}
-        lobby={lobby}
-        names={names}
-        compact
-        onDone={() => {
-          setEditing(false);
-          reload();
-        }}
-        onCancel={lobby.result ? () => setEditing(false) : undefined}
-      />
     </Panel>
   );
 }

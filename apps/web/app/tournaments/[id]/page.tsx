@@ -552,7 +552,7 @@ function LobbyCard({
         canEnter &&
         !editing && (
           <button className="btn-secondary !px-3 !py-1.5 !text-xs" onClick={() => setEditing(true)}>
-            {lobby.result ? 'Correct results' : 'Enter results'}
+            {lobby.result ? 'Correct results' : t.riotImport ? 'Enter by hand' : 'Enter results'}
           </button>
         )
       }
