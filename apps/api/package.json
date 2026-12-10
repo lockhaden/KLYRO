@@ -7,7 +7,7 @@
   "main": "./dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput & node --watch dist/main.js",
+    "dev": "tsc -p tsconfig.build.json && concurrently --kill-others --names tsc,node \"tsc -p tsconfig.build.json --watch --preserveWatchOutput\" \"node --watch dist/main.js\"",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
@@ -33,6 +33,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^22.0.0",
     "@types/nodemailer": "^8.0.2",
+    "concurrently": "^10.1.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
