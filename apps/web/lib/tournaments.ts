@@ -44,6 +44,7 @@ export function rankLabel(rank: number, rankTo?: number): string {
   return rankTo && rankTo > rank ? `${ordinal(rank)}–${ordinal(rankTo)}` : ordinal(rank);
 }
 
+/** In the viewer's own time zone, named, so NA and EU players can't misread an event time. */
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, {
     weekday: 'short',
@@ -51,6 +52,7 @@ export function formatDateTime(iso: string): string {
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    timeZoneName: 'short',
   });
 }
 
