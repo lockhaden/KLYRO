@@ -1,3 +1,6 @@
+import type { SignupMode } from '@tacticians-arena/contracts';
+import { DEFAULT_RIOT_RATE_LIMITS, type RateLimit, parseRateLimits } from './riot/riot-client';
+
 /** Runtime settings, read once from the environment. */
 export interface AppConfig {
   databaseUrl: string;
@@ -23,12 +26,31 @@ export interface AppConfig {
   riotResultImport: boolean;
   /** How often live lobbies are checked with Riot; 0 turns the automatic check off. */
   resultImportIntervalMs: number;
+  /** open: anyone can sign up; invite: sign-up needs an invite code. */
+  signupMode: SignupMode;
+  /** "Report a problem" link in the site footer; null hides it. */
+  feedbackUrl: string | null;
+  /** Caps of the Riot app key (the limiter stays a little under them). */
+  riotRateLimits: RateLimit[];
+  /** How often expired sessions and link tokens are deleted; 0 turns it off. */
+  cleanupIntervalMs: number;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
 const LOCAL_DATABASE_URL =
   'postgresql://tacticians_arena:tacticians_arena@localhost:5432/tacticians_arena';
+
+/** An http(s) or mailto link, or null: anything else must not become a link on the site. */
+function webLink(value: string | undefined): string | null {
+  const text = value?.trim();
+  if (!text) return null;
+  try {
+    return ['http:', 'https:', 'mailto:'].includes(new URL(text).protocol) ? text : null;
+  } catch {
+    return null;
+  }
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const webBaseUrl = env.WEB_BASE_URL ?? 'http://localhost:3000';
@@ -50,5 +72,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     riotApiKey: env.RIOT_API_KEY || null,
     riotResultImport: env.RIOT_RESULT_IMPORT !== 'off',
     resultImportIntervalMs: Number(env.RESULT_IMPORT_INTERVAL_SECONDS ?? 120) * 1000,
+    // Fails closed: anything but "open" (a typo included) keeps sign-up invite-only.
+    signupMode: (env.SIGNUP_MODE || 'open').trim().toLowerCase() === 'open' ? 'open' : 'invite',
+    feedbackUrl: webLink(env.FEEDBACK_URL),
+    riotRateLimits: parseRateLimits(env.RIOT_APP_RATE_LIMITS) ?? DEFAULT_RIOT_RATE_LIMITS,
+    cleanupIntervalMs: Number(env.CLEANUP_INTERVAL_HOURS ?? 24) * 3_600_000,
   };
 }

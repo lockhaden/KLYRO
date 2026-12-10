@@ -1,6 +1,8 @@
 # Production stack for one server. See docs/deploy.md.
 #   cp deploy/.env.production.example deploy/.env.production   # then edit it
-#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production up -d
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production --profile local-db up -d
+# (deploy/arena.sh adds --profile local-db for you unless DATABASE_URL points at an
+# outside database; see "Outside database" in docs/deploy.md.)
 #
 # Only Caddy is reachable from outside (ports 80 and 443). It gets HTTPS
 # certificates automatically and overwrites X-Forwarded-For, which the API's
@@ -8,8 +10,9 @@
 
 name: tacticians-arena
 
+# DATABASE_URL: an outside database when set, else the postgres service below.
 x-api-env: &api-env
-  DATABASE_URL: postgresql://tacticians_arena:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/tacticians_arena
+  DATABASE_URL: ${DATABASE_URL:-postgresql://tacticians_arena:${POSTGRES_PASSWORD}@postgres:5432/tacticians_arena}
   WEB_BASE_URL: https://${DOMAIN:?set DOMAIN}
   WEB_ORIGINS: https://${DOMAIN}
   COOKIE_SECURE: 'true'
@@ -21,10 +24,18 @@ x-api-env: &api-env
   SMTP_PASSWORD: ${SMTP_PASSWORD:-}
   MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM}
   RIOT_API_KEY: ${RIOT_API_KEY:-}
+  # Closed beta: sign-up needs an invite code unless set to open.
+  SIGNUP_MODE: ${SIGNUP_MODE:-invite}
+  FEEDBACK_URL: ${FEEDBACK_URL:-}
+
+# CA certificates for an outside database (sslrootcert=/certs/...).
+x-certs: &certs ./certs:/certs:ro
 
 services:
+  # The database on this server. Left out when DATABASE_URL points elsewhere.
   postgres:
     image: postgres:17
+    profiles: [local-db]
     restart: unless-stopped
     environment:
       POSTGRES_USER: tacticians_arena
@@ -42,9 +53,13 @@ services:
     image: ghcr.io/lockhaden/tacticians-arena-api:${TAG:-latest}
     build: { context: .., target: api }
     command: ['node', 'scripts/migrate.cjs']
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # Migrations take a lock that a connection pooler can't hold: use the direct URL.
+      DATABASE_URL: ${DIRECT_DATABASE_URL:-${DATABASE_URL:-postgresql://tacticians_arena:${POSTGRES_PASSWORD}@postgres:5432/tacticians_arena}}
+    volumes: [*certs]
     depends_on:
-      postgres: { condition: service_healthy }
+      postgres: { condition: service_healthy, required: false }
     restart: 'no'
 
   api:
@@ -52,8 +67,18 @@ services:
     build: { context: .., target: api }
     restart: unless-stopped
     environment: *api-env
+    volumes: [*certs]
     depends_on:
       migrate: { condition: service_completed_successfully }
+
+  # psql and pg_dump for arena.sh (admin, invite, backup); never runs on its own.
+  db-client:
+    image: postgres:17
+    profiles: [tools]
+    environment:
+      DATABASE_URL: ${DIRECT_DATABASE_URL:-${DATABASE_URL:-postgresql://tacticians_arena:${POSTGRES_PASSWORD}@postgres:5432/tacticians_arena}}
+    volumes: [*certs]
+    entrypoint: []
 
   web:
     image: ghcr.io/lockhaden/tacticians-arena-web:${TAG:-latest}

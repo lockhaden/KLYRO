@@ -7,6 +7,7 @@
 #   ./deploy/arena.sh status           what is running
 #   ./deploy/arena.sh logs [service]   follow logs (api, web, caddy, postgres)
 #   ./deploy/arena.sh admin <email>    make an account an admin
+#   ./deploy/arena.sh invite [uses] [note]  print a new invite code (default: 1 use)
 #   ./deploy/arena.sh backup           database dump to ./backups
 #   ./deploy/arena.sh down             stop everything (data is kept)
 #
@@ -16,9 +17,21 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$DIR/.env.production"
-compose() { docker compose -f "$DIR/docker-compose.prod.yml" --env-file "$ENV_FILE" "$@"; }
+env_var() { [[ -f "$ENV_FILE" ]] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1; }
+# The postgres service runs only when DATABASE_URL does not point at an outside database.
+compose() {
+  local profiles=local-db
+  [[ -z "$(env_var DATABASE_URL)" ]] || profiles=
+  COMPOSE_PROFILES="$profiles" docker compose -f "$DIR/docker-compose.prod.yml" --env-file "$ENV_FILE" "$@"
+}
+# psql or pg_dump against the database (direct URL), from a throwaway postgres:17 container.
+db() { compose run --rm -T --no-deps db-client sh -c 'exec "$0" "$DATABASE_URL" "$@"' "$@"; }
 need_env() {
   [[ -f "$ENV_FILE" ]] || { echo "No $ENV_FILE yet. Run: $0 setup" >&2; exit 1; }
+  if [[ -z "$(env_var DATABASE_URL)" && -z "$(env_var POSTGRES_PASSWORD)" ]]; then
+    echo "Set POSTGRES_PASSWORD (database on this server) or DATABASE_URL (outside database) in $ENV_FILE" >&2
+    exit 1
+  fi
 }
 set_var() { # set_var NAME VALUE: replace the NAME= line in the env file
   local tmp; tmp="$(mktemp)"
@@ -69,15 +82,26 @@ case "$cmd" in
     email="${1:?usage: $0 admin <email>}"
     # Read from stdin so psql fills in :'email' safely (it does not for -c).
     echo "UPDATE users SET roles = array_append(roles, 'ADMIN') WHERE email = lower(:'email') AND NOT ('ADMIN' = ANY(roles));" |
-      compose exec -T postgres psql -U tacticians_arena -v ON_ERROR_STOP=1 -v email="$email"
+      db psql -v ON_ERROR_STOP=1 -v email="$email"
+    ;;
+  invite)
+    need_env
+    uses="${1:-1}"
+    note="${2:-}"
+    if ! [[ "$uses" =~ ^[0-9]+$ ]] || (( uses < 1 || uses > 1000 )); then
+      echo "usage: $0 invite [uses 1-1000] [note]" >&2; exit 1
+    fi
+    # psql fills in :'max_uses' and :'note' safely from -v; the SQL prints the code.
+    db psql -v ON_ERROR_STOP=1 -q -t -A \
+      -v max_uses="$uses" -v note="$note" < "$DIR/sql/create-invite.sql"
     ;;
   backup)
     need_env
     mkdir -p backups
     out="backups/tacticians-arena-$(date +%F-%H%M).sql.gz"
-    compose exec -T postgres pg_dump -U tacticians_arena tacticians_arena | gzip > "$out"
+    db pg_dump | gzip > "$out"
     echo "Saved $out"
     ;;
   down) need_env; compose down ;;
-  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

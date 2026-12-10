@@ -1,5 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it, vi } from 'vitest';
 import { type TournamentDetail, tournamentDetailSchema } from '@tacticians-arena/contracts';
+import type { PrismaClient } from '@tacticians-arena/db';
+import { PRISMA } from '../src/prisma/prisma.module';
 import { RiotResultImporter } from '../src/tournaments/riot-import.service';
 import { Client, seedUser, startApp, type Harness } from './harness';
 
@@ -181,6 +183,45 @@ describe.skipIf(!dbUrl)('importing lobby results from Riot (database)', () => {
     expect(after.lobbies[1]!.result!.counted[second!.entrants.at(-1)!]).toBe(1);
     // Both lobbies are in, so the next game was formed.
     expect((await view(a, id)).games).toHaveLength(2);
+  });
+
+  it('skips the database while nothing is live, until an event starts', async () => {
+    const importer = h.get<RiotResultImporter>(RiotResultImporter);
+    const findMany = vi.spyOn(h.get<PrismaClient>(PRISMA).tournament, 'findMany');
+    try {
+      await importer.sweep(0);
+      await importer.sweep(0);
+      expect(findMany).toHaveBeenCalledTimes(1);
+      await liveEvent();
+      await importer.sweep(0);
+      expect(findMany).toHaveBeenCalledTimes(2);
+      expect(h.riot.calls).toBeGreaterThan(0);
+    } finally {
+      findMany.mockRestore();
+    }
+  });
+
+  it('pauses automatic checks while Riot rejects the key, and tells admins', async () => {
+    const { a, id } = await liveEvent();
+    h.riot.status = { state: 'rejected', at: Date.parse('2026-12-12T18:30:00Z') };
+    const status = await a.call('GET', '/admin/riot-status');
+    expect(status.body).toEqual({
+      configured: true,
+      state: 'rejected',
+      at: '2026-12-12T18:30:00.000Z',
+    });
+
+    await h.get<RiotResultImporter>(RiotResultImporter).sweep(0);
+    expect(h.riot.calls).toBe(0);
+
+    h.riot.status = { state: 'ok', at: Date.now() };
+    await h.get<RiotResultImporter>(RiotResultImporter).sweep(0);
+    expect(h.riot.calls).toBeGreaterThan(0);
+    expect((await view(a, id)).games).toHaveLength(1); // Nothing found, nothing changed.
+
+    const player = await seedUser(h.prisma, 'Nosy');
+    const c = new Client(h.baseUrl).useSession(player.token);
+    expect((await c.call('GET', '/admin/riot-status')).status).toBe(403);
   });
 
   it('falls back to manual entry without a Riot API key', async () => {

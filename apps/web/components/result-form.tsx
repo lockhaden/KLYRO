@@ -1,7 +1,7 @@
 'use client';
 
+import { TFT_LOBBY_SEATS } from '@tacticians-arena/contracts/constants';
 import {
-  TFT_LOBBY_SEATS,
   type ErrorResponse,
   type LobbyView,
   type TournamentDetail,

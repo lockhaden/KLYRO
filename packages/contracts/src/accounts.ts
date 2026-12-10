@@ -1,26 +1,8 @@
 import { z } from 'zod';
+import { RIOT_PLATFORMS } from './constants.js';
 
-/**
- * Riot platforms a TFT player can compete on. Kept here rather than as a
- * database enum so the list can follow Riot's server changes without a migration.
- */
-export const RIOT_PLATFORMS = [
-  'BR1',
-  'EUN1',
-  'EUW1',
-  'JP1',
-  'KR',
-  'LA1',
-  'LA2',
-  'ME1',
-  'NA1',
-  'OC1',
-  'RU',
-  'SG2',
-  'TR1',
-  'TW2',
-  'VN2',
-] as const;
+export { RIOT_PLATFORMS, profileIconUrl } from './constants.js';
+
 export const riotPlatformSchema = z.enum(RIOT_PLATFORMS);
 export type RiotPlatform = z.infer<typeof riotPlatformSchema>;
 
@@ -85,6 +67,8 @@ export const registerRequestSchema = z.object({
   username: usernameSchema,
   password: passwordSchema,
   acceptTerms: z.literal(true, { message: 'You need to accept the terms to sign up.' }),
+  /** Needed while sign-up is invite-only (GET /v1/config). */
+  inviteCode: z.string().trim().max(64).optional(),
 });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 
@@ -143,11 +127,6 @@ export const VERIFICATION_ICON_IDS: readonly number[] = Array.from({ length: 29 
 /** How long a player has to switch icons once a check starts. */
 export const RIOT_ICON_CHECK_MINUTES = 10;
 
-/** Image of a profile icon from Riot's Data Dragon CDN. */
-export function profileIconUrl(iconId: number, ddragonVersion: string): string {
-  return `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/profileicon/${iconId}.png`;
-}
-
 export const riotIconCheckSchema = z.object({
   iconId: z.number().int(),
   expiresAt: z.string(),
@@ -198,3 +177,17 @@ export const deleteAccountRequestSchema = z.object({
   password: z.string().max(1024).optional(),
 });
 export type DeleteAccountRequest = z.infer<typeof deleteAccountRequestSchema>;
+
+/** How Riot last answered with the app's API key. */
+export const RIOT_KEY_STATES = ['ok', 'rejected', 'rate_limited'] as const;
+export type RiotKeyState = (typeof RIOT_KEY_STATES)[number];
+
+/** Response of GET /v1/admin/riot-status. */
+export const riotStatusResponseSchema = z.object({
+  /** False when no RIOT_API_KEY is set. */
+  configured: z.boolean(),
+  /** Null until the first Riot call since the API started. */
+  state: z.enum(RIOT_KEY_STATES).nullable(),
+  at: z.string().nullable(),
+});
+export type RiotStatusResponse = z.infer<typeof riotStatusResponseSchema>;

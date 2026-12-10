@@ -9,6 +9,7 @@ import { APP_CONFIG, type AppConfig } from '../config';
 import { apiError, isUniqueViolation } from '../common/errors';
 import { MAILER, type Mailer, sendInBackground } from '../mail/mailer';
 import { PRISMA } from '../prisma/prisma.module';
+import { InvitesService } from './invites.service';
 import {
   EMAIL_VERIFICATION_TTL_MS,
   PASSWORD_RESET_TTL_MS,
@@ -38,6 +39,7 @@ export class AuthService {
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    @Inject(InvitesService) private readonly invites: InvitesService,
   ) {}
 
   /**
@@ -46,10 +48,15 @@ export class AuthService {
    * used to find out who has an account; the owner of an existing address gets
    * an email telling them instead. Usernames are public, so a taken username
    * is reported directly.
+   *
+   * In invite mode the code is checked first, so a bad code fails the same way
+   * for every email. A code is only used up by an account that gets created.
    */
   async register(input: RegisterRequest): Promise<void> {
     // Hash first so both paths cost the same time.
     const passwordHash = await hashPassword(input.password);
+    const inviteOnly = this.config.signupMode === 'invite';
+    if (inviteOnly) await this.invites.check(input.inviteCode);
     const usernameNormalized = input.username.toLowerCase();
 
     const taken = await this.prisma.user.findUnique({ where: { usernameNormalized } });
@@ -63,14 +70,17 @@ export class AuthService {
 
     let user: User;
     try {
-      user = await this.prisma.user.create({
-        data: {
-          email: input.email,
-          username: input.username,
-          usernameNormalized,
-          passwordHash,
-          termsAcceptedAt: new Date(),
-        },
+      user = await this.prisma.$transaction(async (tx) => {
+        if (inviteOnly) await this.invites.claim(tx, input.inviteCode);
+        return tx.user.create({
+          data: {
+            email: input.email,
+            username: input.username,
+            usernameNormalized,
+            passwordHash,
+            termsAcceptedAt: new Date(),
+          },
+        });
       });
     } catch (error) {
       // Lost a race with a concurrent sign-up.

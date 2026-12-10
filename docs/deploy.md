@@ -43,6 +43,15 @@ nano deploy/.env.production # fill in SMTP_*, MAIL_FROM and RIOT_API_KEY
 
 Check it: `https://<your domain>/api/v1/health` should answer `{"status":"ok","service":"api"}`, and `./deploy/arena.sh logs api` should show `Riot API: on` if you set a key.
 
+Sign-up is invite-only by default (`SIGNUP_MODE=invite`). To create the first admin, make a code on the server, sign up with it at `https://<your domain>/signup?invite=CODE`, confirm your email, then make yourself an admin:
+
+```bash
+./deploy/arena.sh invite 1 "first admin"   # prints a code such as K7QM-X2PD
+./deploy/arena.sh admin you@example.com
+```
+
+After that, admins make invite codes on **Organize**.
+
 To type `arena up` instead of `./deploy/arena.sh up`, add an alias once:
 
 ```bash
@@ -58,6 +67,7 @@ echo "alias arena='$PWD/deploy/arena.sh'" >> ~/.bashrc && source ~/.bashrc
 | `arena status`                | What is running                                             |
 | `arena logs api`              | Follow a service's logs (`api`, `web`, `caddy`, `postgres`) |
 | `arena admin you@example.com` | Make an account an admin (sign up first)                    |
+| `arena invite [uses] [note]`  | Print a new invite code (default: 1 use), audit-logged      |
 | `arena backup`                | Save a database dump to `backups/`                          |
 | `arena down`                  | Stop everything; data is kept                               |
 
@@ -68,6 +78,37 @@ Migrations run before the new API starts and only move forward, so run `arena ba
 ```bash
 0 4 * * * cd ~/Tacticians-Arena && ./deploy/arena.sh backup
 ```
+
+## Outside database
+
+By default Postgres runs on the server, in the `postgres` service. A managed database elsewhere keeps the data safe (the provider's backups and point-in-time restore) and lets you rebuild or replace the server without touching it. Without the settings below, everything works as described above.
+
+1. Create a **Postgres 17** database at the provider, **in the same region as the server**: every request makes several queries, and each one pays the distance. Allow connections only from the server's IP if the provider can.
+2. Put the provider's **CA certificate** in `deploy/certs/` on the server (the folder is ignored by git and mounted read-only at `/certs`), e.g. `deploy/certs/provider-ca.crt`.
+3. In `deploy/.env.production`, set:
+
+   ```bash
+   DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DB?sslmode=verify-full&sslrootcert=/certs/provider-ca.crt
+   # Only if the provider gives a separate pooled URL: DATABASE_URL is the pooled one,
+   # and this is the direct one, for migrations and arena admin/invite/backup.
+   DIRECT_DATABASE_URL=postgresql://USER:PASSWORD@DIRECT-HOST:PORT/DB?sslmode=verify-full&sslrootcert=/certs/provider-ca.crt
+   ```
+
+   `POSTGRES_PASSWORD` is then not used. Percent-encode special characters in the password (`@` as `%40`, `#` as `%23`).
+
+4. Run `arena up`. With `DATABASE_URL` set, `arena` leaves the `postgres` service out (it only starts with the `local-db` compose profile), runs migrations over the direct URL, and runs `arena admin`, `invite` and `backup` in a throwaway `postgres:17` container against the database. Keep `arena backup` in cron as an off-site copy next to the provider's backups.
+
+**TLS: always `sslmode=verify-full` with `sslrootcert`.** The API's driver (node-postgres) treats `sslmode=require` as `verify-full` and checks the certificate against Node's built-in CA list, which fails for providers that sign with their own CA; `psql` and `pg_dump` treat `require` as "encrypt, don't check", and only look for a CA file you name. Naming the CA file makes all three check the server the same way. For a provider whose certificate comes from a public CA, the CA file is that public root (for a Let's Encrypt certificate, ISRG Root X1 from letsencrypt.org).
+
+**Pooled and direct URLs.** Migrations take a lock that a transaction pooler can't hold, so they need the direct URL. Check each provider's dashboard for its current connection strings; at the time of writing:
+
+| Provider          | DATABASE_URL (app)                                         | DIRECT_DATABASE_URL (migrations, tools)                                                                                                        | TLS certificate                                        |
+| ----------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Scaleway DB-DEV-S | The instance's endpoint (no pooler in front)               | Leave empty                                                                                                                                    | Download the instance's certificate in the console     |
+| Neon              | The **pooled** connection string (host contains `-pooler`) | The direct string (same host without `-pooler`). Free and Launch databases can scale to zero: the first request after a quiet spell is slower. | Public CA: use the issuer's root                       |
+| Supabase          | The pooler in **transaction** mode (port 6543)             | The pooler in **session** mode (port 5432); the plain direct host may be IPv6-only                                                             | Download the project's CA certificate in the dashboard |
+
+Moving an existing server's data: `arena backup`, restore the dump into the new database (`gunzip -c backup.sql.gz | psql "<direct URL>"`), then set `DATABASE_URL` and `arena up`, all in a maintenance window.
 
 ## Security notes
 

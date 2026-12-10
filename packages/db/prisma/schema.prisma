@@ -77,6 +77,7 @@ model User {
   registrations           TournamentRegistration[]
   resultsEntered          LobbyGameResult[]        @relation("ResultEnteredBy")
   auditLogEntries         AuditLogEntry[]          @relation("AuditActor")
+  invitesCreated          Invite[]                 @relation("InviteCreator")
 
   @@map("users")
 }
@@ -173,6 +174,25 @@ model RiotAccount {
 
   @@index([riotIdNormalized])
   @@map("riot_accounts")
+}
+
+/// Closed-beta invite code. With SIGNUP_MODE=invite, sign-up needs a code that
+/// is not revoked, expired or used up; each sign-up adds one to usedCount.
+model Invite {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  /// Stored uppercased; codes are matched regardless of case.
+  code        String    @unique
+  note        String?
+  maxUses     Int       @default(1) @map("max_uses")
+  usedCount   Int       @default(0) @map("used_count")
+  expiresAt   DateTime? @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  createdBy User? @relation("InviteCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@map("invites")
 }
 
 // ---------------------------------------------------------------------------

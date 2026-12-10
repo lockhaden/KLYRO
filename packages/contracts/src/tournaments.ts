@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { riotPlatformSchema } from './accounts.js';
+import { DEFAULT_POINTS_TABLE, TFT_LOBBY_SEATS } from './constants.js';
 
-/** Seats in a TFT lobby. Mirrors TFT_LOBBY_SIZE in packages/engine. */
-export const TFT_LOBBY_SEATS = 8;
+export { DEFAULT_POINTS_TABLE, TFT_LOBBY_SEATS } from './constants.js';
 
 export const TOURNAMENT_FORMATS = ['TOP4_CUT', 'POINTS'] as const;
 export const tournamentFormatSchema = z.enum(TOURNAMENT_FORMATS);
@@ -43,9 +43,6 @@ export const pointsStageSchema = z.object({
   reseed: z.enum(['none', 'snake', 'random']).default('snake'),
 });
 export type PointsStageConfig = z.infer<typeof pointsStageSchema>;
-
-/** Default points: 8 for 1st down to 1 for 8th. */
-export const DEFAULT_POINTS_TABLE: readonly number[] = [8, 7, 6, 5, 4, 3, 2, 1];
 
 export const pointsConfigSchema = z
   .object({

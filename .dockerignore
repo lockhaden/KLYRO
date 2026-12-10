@@ -10,3 +10,7 @@ packages/db/src/generated
 .env.*
 !.env.example
 deploy/.env.production
+backups
+deploy/backups
+deploy/certs
+.beta-check
