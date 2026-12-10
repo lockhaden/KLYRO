@@ -30,15 +30,28 @@ describe.skipIf(!dbUrl)('accounts (database)', () => {
     return res;
   }
 
-  async function signedIn(email = 'ana@example.com', username = 'Ana_TFT', verify = true) {
+  async function verifyFromMail(email = 'ana@example.com') {
+    const token = tokenFromMail(h.mail, email.toLowerCase(), '/verify-email');
+    expect((await client().call('POST', '/auth/verify-email', { token })).status).toBe(200);
+  }
+
+  /**
+   * A signed-in client. With verified = false it stands for a session that
+   * started before sign-in required a verified email: unverified accounts
+   * can't sign in any more, so the flag is cleared after signing in.
+   */
+  async function signedIn(email = 'ana@example.com', username = 'Ana_TFT', verified = true) {
     await register(email, username);
-    if (verify) {
-      const token = tokenFromMail(h.mail, email.toLowerCase(), '/verify-email');
-      await client().call('POST', '/auth/verify-email', { token });
-    }
+    await verifyFromMail(email);
     const c = client();
     const login = await c.call('POST', '/auth/login', { email, password: PASSWORD });
     expect(login.status).toBe(200);
+    if (!verified) {
+      await h.prisma.user.update({
+        where: { email: email.toLowerCase() },
+        data: { emailVerifiedAt: null },
+      });
+    }
     return c;
   }
 
@@ -92,6 +105,7 @@ describe.skipIf(!dbUrl)('accounts (database)', () => {
   describe('sessions', () => {
     it('logs in with an httpOnly cookie and shows the profile', async () => {
       await register();
+      await verifyFromMail();
       const c = client();
       const login = await c.call('POST', '/auth/login', {
         email: 'ANA@example.com',
@@ -106,7 +120,7 @@ describe.skipIf(!dbUrl)('accounts (database)', () => {
       expect(meResponseSchema.parse(me.body)).toMatchObject({
         email: 'ana@example.com',
         username: 'Ana_TFT',
-        emailVerified: false,
+        emailVerified: true,
         roles: ['PLAYER'],
         riotAccount: null,
         hasPassword: true,
@@ -115,6 +129,7 @@ describe.skipIf(!dbUrl)('accounts (database)', () => {
 
     it('stores only a hash of the session token', async () => {
       await register();
+      await verifyFromMail();
       const c = client();
       const login = await c.call('POST', '/auth/login', {
         email: 'ana@example.com',
@@ -193,6 +208,63 @@ describe.skipIf(!dbUrl)('accounts (database)', () => {
       const token = tokenFromMail(h.mail, 'ana@example.com', '/verify-email');
       await h.prisma.user.updateMany({ data: { email: 'new@example.com' } });
       expect((await client().call('POST', '/auth/verify-email', { token })).status).toBe(400);
+    });
+
+    it('refuses to sign in an unverified account and emails a new link', async () => {
+      await register();
+      // Pretend the sign-up email went out two minutes ago, so it isn't recent.
+      await h.prisma.emailVerificationToken.updateMany({
+        data: { createdAt: new Date(Date.now() - 2 * 60_000) },
+      });
+      const before = h.mail.outbox.length;
+      const c = client();
+      const login = await c.call('POST', '/auth/login', {
+        email: 'ana@example.com',
+        password: PASSWORD,
+      });
+      expect(login.status).toBe(403);
+      expect(errorResponseSchema.parse(login.body).code).toBe('email_not_verified');
+      expect(login.setCookie).toBeNull();
+      expect(c.hasSession).toBe(false);
+      expect(await h.prisma.session.count()).toBe(0);
+      await flush();
+      expect(h.mail.outbox.length).toBe(before + 1);
+
+      await verifyFromMail();
+      const again = await c.call('POST', '/auth/login', {
+        email: 'ana@example.com',
+        password: PASSWORD,
+      });
+      expect(again.status).toBe(200);
+      expect((await c.call('GET', '/me')).body.emailVerified).toBe(true);
+    });
+
+    it('sends at most one new link a minute from blocked sign-ins', async () => {
+      await register();
+      const before = h.mail.outbox.length;
+      for (let i = 0; i < 3; i++) {
+        const res = await client().call('POST', '/auth/login', {
+          email: 'ana@example.com',
+          password: PASSWORD,
+        });
+        expect(res.status).toBe(403);
+      }
+      await flush();
+      // The sign-up email went out moments ago, so no new one yet.
+      expect(h.mail.outbox.length).toBe(before);
+    });
+
+    it('answers a wrong password on an unverified account like any wrong password', async () => {
+      await register();
+      const before = h.mail.outbox.length;
+      const res = await client().call('POST', '/auth/login', {
+        email: 'ana@example.com',
+        password: 'wrong password!',
+      });
+      expect(res.status).toBe(401);
+      expect(res.body.code).toBe('invalid_credentials');
+      await flush();
+      expect(h.mail.outbox.length).toBe(before);
     });
 
     it('resends a link to a signed-in unverified user', async () => {

@@ -24,9 +24,9 @@ export default function VerifyEmailPage() {
       {state === 'working' && <p className="text-muted">Checking your link…</p>}
       {state === 'done' && (
         <>
-          <Notice>Your email is confirmed.</Notice>
-          <a href="/profile" className="text-primary">
-            Go to your profile
+          <Notice>Your email is confirmed. You can sign in now.</Notice>
+          <a href="/login" className="text-primary">
+            Sign in
           </a>
         </>
       )}
@@ -40,11 +40,11 @@ export default function VerifyEmailPage() {
             }
           />
           <p className="text-sm text-muted">
-            Signed in? You can send a new link from your{' '}
-            <a href="/profile" className="text-primary">
-              profile
-            </a>
-            .
+            To get a new link,{' '}
+            <a href="/login" className="text-primary">
+              sign in
+            </a>{' '}
+            and we&apos;ll email one.
           </p>
         </>
       )}

@@ -47,6 +47,7 @@ export class AuthController {
     return OK;
   }
 
+  /** Unverified accounts get 403 email_not_verified and a new link instead of a session. */
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 10, ttl: 5 * MINUTE }, account: { limit: 10, ttl: 15 * MINUTE } })
@@ -62,6 +63,14 @@ export class AuthController {
         HttpStatus.UNAUTHORIZED,
         'invalid_credentials',
         'That email and password do not match an account.',
+      );
+    }
+    if (!user.emailVerifiedAt) {
+      await this.auth.remindToVerify(user);
+      throw apiError(
+        HttpStatus.FORBIDDEN,
+        'email_not_verified',
+        `Confirm your email before you sign in. We sent a link to ${user.email}. Open it, then sign in again.`,
       );
     }
     await this.sessions.start(res, user.id, req.headers['user-agent']);

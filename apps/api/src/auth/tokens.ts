@@ -39,5 +39,7 @@ export const SESSION_COOKIE = 'ta_session';
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
+/** A blocked sign-in sends a new verification link at most this often. */
+export const VERIFICATION_RESEND_COOLDOWN_MS = 60 * 1000;
 /** Sessions update last_seen_at at most this often, not on every request. */
 export const SESSION_TOUCH_INTERVAL_MS = 60 * 60 * 1000;
