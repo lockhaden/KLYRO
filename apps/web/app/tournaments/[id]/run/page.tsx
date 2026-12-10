@@ -132,7 +132,7 @@ function CurrentGame({
         <p className="text-sm text-muted">
           Each lobby leader invites their lobby to a Normal TFT game.{' '}
           {t.riotImport
-            ? 'Placements come from Riot match history: it is checked every couple of minutes once a game has had time to finish, and a lobby fills in on its own once every player is found. Fetch from Riot checks a lobby right away. Enter placements by hand only when Riot cannot find the game; hand-entered results are never replaced.'
+            ? 'Placements come from Riot match history: it is checked every couple of minutes once a game has had time to finish, and a lobby fills in on its own once every player is found. Enter placements by hand only when Riot cannot find the game; hand-entered results are never replaced.'
             : 'Enter the in-game placement Riot shows for each player, 1st to 8th. Filler players are skipped, so gaps are fine. Players who did not play are no-shows and count as last.'}{' '}
           {game.isFinal
             ? 'This is the final lobby: its results decide the winner.'
@@ -206,15 +206,18 @@ function LobbyEntry({
       </p>
       {t.riotImport && !lobby.result && !editing ? (
         <>
-          <p className="flex items-center gap-2 border-l-2 border-secondary bg-secondary/10 p-3 text-sm">
-            <span className="live-dot text-secondary" />
-            Waiting for the result from Riot match history.
+          <p className="flex items-start gap-3 border-l-2 border-secondary bg-secondary/10 p-3 text-sm">
+            <span className="live-dot mt-1.5 shrink-0 text-secondary" />
+            <span>
+              Waiting for Riot. Match history is checked automatically every couple of minutes, and
+              the result appears here on its own.
+            </span>
           </p>
           <RiotImportButton t={t} game={game} lobbyIndex={lobby.index} onImported={reload} />
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="link self-start text-sm"
+            className="self-start text-sm text-muted underline-offset-4 hover:text-foreground hover:underline"
           >
             Riot can't find it? Enter placements by hand
           </button>
