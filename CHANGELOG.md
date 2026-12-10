@@ -13,6 +13,7 @@ Versions follow [semantic versioning](https://semver.org). Alpha releases can ch
 
 ### Added
 
+- Invite-only sign-up for the closed beta (`SIGNUP_MODE=invite`, the default in `deploy/.env.production.example`; `open` elsewhere). Admins create, list and revoke invite codes on `/organize` (`/v1/admin/invites`): optional custom code, note, number of uses (default 1) and expiry. Sign-up asks for a code when `GET /v1/config` says invite mode is on (a `?invite=CODE` link fills it in); a use is counted in the same transaction that creates the account, and a bad code fails with `invite_required`, `invite_invalid`, `invite_expired` or `invite_used_up` whatever the email. Creating and revoking codes is audit-logged.
 - TFT Solo tournaments in the app, on the existing engine (Top 4 cut and Points formats):
   - Tournament list and tournament pages with players, lobbies and live standings.
   - Players register with the Riot ID on their profile (it must be on the event's server), withdraw, and check in.

@@ -8,6 +8,7 @@ import type {
   TournamentStatus,
 } from '@tacticians-arena/contracts';
 import { useCallback, useEffect, useState } from 'react';
+import { AdminInvites } from '@/components/admin-invites';
 import { FormError } from '@/components/form';
 import { StatusBadge } from '@/components/tournament-ui';
 import { api } from '@/lib/api';
@@ -134,6 +135,8 @@ export default function OrganizePage() {
           </ul>
         </section>
       )}
+
+      <AdminInvites />
     </Shell>
   );
 }

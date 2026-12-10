@@ -85,6 +85,8 @@ export const registerRequestSchema = z.object({
   username: usernameSchema,
   password: passwordSchema,
   acceptTerms: z.literal(true, { message: 'You need to accept the terms to sign up.' }),
+  /** Needed while sign-up is invite-only (GET /v1/config). */
+  inviteCode: z.string().trim().max(64).optional(),
 });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 

@@ -4,6 +4,7 @@ import type { ErrorResponse } from '@tacticians-arena/contracts';
 import { useState, type FormEvent } from 'react';
 import { AuthCard, Button, Field, FormError, Notice, formValues } from '@/components/form';
 import { api } from '@/lib/api';
+import { usePublicConfig } from '@/lib/config';
 import { useRedirectIfSignedIn } from '@/lib/tournaments';
 
 export default function SignUpPage() {
@@ -11,6 +12,7 @@ export default function SignUpPage() {
   const [error, setError] = useState<ErrorResponse | null>(null);
   const [pending, setPending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const inviteOnly = usePublicConfig()?.signupMode === 'invite';
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,6 +24,7 @@ export default function SignUpPage() {
       username: values.username,
       password: values.password,
       acceptTerms: values.acceptTerms === 'on',
+      ...(inviteOnly && { inviteCode: values.inviteCode }),
     });
     setPending(false);
     if (res.ok) setSentTo(values.email ?? '');
@@ -45,6 +48,21 @@ export default function SignUpPage() {
   return (
     <AuthCard title="Create your account">
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        {inviteOnly && (
+          <Field
+            label="Invite code"
+            name="inviteCode"
+            autoComplete="off"
+            required
+            defaultValue={
+              typeof window === 'undefined'
+                ? undefined
+                : (new URLSearchParams(window.location.search).get('invite') ?? undefined)
+            }
+            hint="Sign-up is invite-only during the beta."
+            error={error}
+          />
+        )}
         <Field
           label="Email"
           name="email"

@@ -1,3 +1,5 @@
+import type { SignupMode } from '@tacticians-arena/contracts';
+
 /** Runtime settings, read once from the environment. */
 export interface AppConfig {
   databaseUrl: string;
@@ -23,6 +25,8 @@ export interface AppConfig {
   riotResultImport: boolean;
   /** How often live lobbies are checked with Riot; 0 turns the automatic check off. */
   resultImportIntervalMs: number;
+  /** open: anyone can sign up; invite: sign-up needs an invite code. */
+  signupMode: SignupMode;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -50,5 +54,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     riotApiKey: env.RIOT_API_KEY || null,
     riotResultImport: env.RIOT_RESULT_IMPORT !== 'off',
     resultImportIntervalMs: Number(env.RESULT_IMPORT_INTERVAL_SECONDS ?? 120) * 1000,
+    // Fails closed: anything but "open" (a typo included) keeps sign-up invite-only.
+    signupMode: (env.SIGNUP_MODE || 'open').trim().toLowerCase() === 'open' ? 'open' : 'invite',
   };
 }
