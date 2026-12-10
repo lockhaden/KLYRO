@@ -2,7 +2,7 @@
 
 import type { TournamentListResponse, TournamentSummary } from '@tacticians-arena/contracts';
 import { useEffect, useState } from 'react';
-import { SeatBar, StatusBadge } from '@/components/tournament-ui';
+import { SeatBar, Skeleton, StatusBadge } from '@/components/tournament-ui';
 import { api } from '@/lib/api';
 import { FORMAT_LABELS, formatDateTime, isAdmin, useMe } from '@/lib/tournaments';
 
@@ -61,7 +61,13 @@ export default function TournamentsPage() {
       </div>
 
       {error && <p className="text-warning">{error}</p>}
-      {list === null && !error && <p className="text-muted">Loading…</p>}
+      {list === null && !error && (
+        <div className="grid gap-4 md:grid-cols-2" role="status" aria-label="Loading tournaments">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
+      )}
       {list !== null && shown.length === 0 && (
         <p className="panel p-8 text-center text-muted">
           {filter === 'finished'

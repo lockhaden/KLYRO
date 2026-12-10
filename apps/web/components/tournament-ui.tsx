@@ -109,3 +109,8 @@ export function PlaceChip({ place, children }: { place: number; children: ReactN
     </span>
   );
 }
+
+/** Placeholder block shown while data loads. */
+export function Skeleton({ className = '' }: { className?: string }) {
+  return <div aria-hidden className={`animate-pulse bg-surface-elevated ${className}`} />;
+}

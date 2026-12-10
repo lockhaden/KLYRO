@@ -17,6 +17,7 @@ import {
   Pill,
   PlaceChip,
   SeatBar,
+  Skeleton,
   Stat,
   StatusBadge,
   Warning,
@@ -87,7 +88,19 @@ export default function TournamentPage() {
       </main>
     );
   }
-  if (!t) return <main className="mx-auto max-w-6xl px-6 py-10 text-muted">Loading…</main>;
+  if (!t) {
+    return (
+      <main
+        className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10"
+        role="status"
+        aria-label="Loading tournament"
+      >
+        <Skeleton className="h-72" />
+        <Skeleton className="h-10 w-80" />
+        <Skeleton className="h-64" />
+      </main>
+    );
+  }
 
   const defaultTab: Tab =
     t.status === 'LIVE' ? 'lobbies' : t.status === 'COMPLETED' ? 'standings' : 'players';
