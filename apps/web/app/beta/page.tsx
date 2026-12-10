@@ -56,7 +56,7 @@ export default function BetaPage() {
           aria-hidden
           className="pointer-events-none absolute -top-48 left-1/2 h-[36rem] w-[70rem] -translate-x-1/2 rounded-full bg-primary/20 blur-3xl"
         />
-        <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-8 px-6 py-20 text-center sm:py-28">
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-8 px-6 py-20 text-center sm:py-28">
           <LogoMark className="size-16 drop-shadow-[0_0_24px_rgb(139_92_246_/_0.6)]" />
           <p className="eyebrow inline-flex items-center gap-2 border border-secondary/40 bg-secondary/10 px-3 py-1.5">
             <span className="live-dot text-secondary" />
@@ -90,7 +90,7 @@ export default function BetaPage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-5xl px-6 py-16">
+      <section className="mx-auto w-full max-w-6xl px-6 py-16">
         <dl className="grid gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {FACTS.map(([label, value]) => (
             <div key={label} className="flex flex-col gap-1 bg-surface p-5">
@@ -101,7 +101,7 @@ export default function BetaPage() {
         </dl>
       </section>
 
-      <section id="channels" className="mx-auto w-full max-w-5xl scroll-mt-24 px-6 pb-8">
+      <section id="channels" className="mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-8">
         <p className="eyebrow">Stay in the loop</p>
         <h2 className="mt-3 text-3xl font-bold uppercase">Find us</h2>
         <p className="mt-2 max-w-2xl text-muted">

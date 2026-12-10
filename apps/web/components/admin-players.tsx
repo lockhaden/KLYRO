@@ -52,10 +52,10 @@ export function AdminPlayers() {
 
   return (
     <section id="players" className="flex flex-col gap-3">
-      <h2 className="text-xl font-semibold">Players</h2>
+      <h2 className="text-xl font-bold uppercase">Players</h2>
       <form
         onSubmit={onSubmit}
-        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:items-end"
+        className="flex flex-col gap-3 panel p-5 sm:flex-row sm:items-end"
         noValidate
       >
         <div className="flex-1">
@@ -73,7 +73,7 @@ export function AdminPlayers() {
       <FormError error={error} />
       {users && users.length === 0 && <p className="text-sm text-muted">Nobody matches.</p>}
       {users && users.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+        <ul className="flex flex-col divide-y divide-border panel">
           {users.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
               <span className="flex flex-col">
@@ -87,7 +87,7 @@ export function AdminPlayers() {
                     {u.riotAccount.verified ? (
                       <Pill tone="success">confirmed</Pill>
                     ) : (
-                      <button onClick={() => confirmRiotId(u)} className="text-primary">
+                      <button onClick={() => confirmRiotId(u)} className="link">
                         Confirm Riot ID
                       </button>
                     )}

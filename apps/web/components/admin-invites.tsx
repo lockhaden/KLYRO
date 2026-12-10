@@ -54,10 +54,10 @@ export function AdminInvites() {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-semibold">Invite codes</h2>
+      <h2 className="text-xl font-bold uppercase">Invite codes</h2>
       <form
         onSubmit={create}
-        className="grid gap-3 rounded-lg border border-border bg-surface p-5 sm:grid-cols-5 sm:items-end"
+        className="grid gap-3 panel p-5 sm:grid-cols-5 sm:items-end"
         noValidate
       >
         <Field label="Code" name="code" placeholder="Random" error={error} />
@@ -70,11 +70,11 @@ export function AdminInvites() {
         </div>
       </form>
       {invites && invites.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+        <ul className="flex flex-col divide-y divide-border panel">
           {invites.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
               <span className="flex flex-col">
-                <code className="font-medium">{i.code}</code>
+                <code className="font-mono font-semibold text-secondary">{i.code}</code>
                 <span className="text-sm text-muted">
                   {i.note ? `${i.note} · ` : ''}
                   {i.usedCount} of {i.maxUses} used
