@@ -188,6 +188,7 @@ export class TournamentsService {
         t.registrations.filter((r) => r.checkedInAt).length,
       ),
       description: t.description,
+      requireConfirmedRiotId: t.requireConfirmedRiotId,
       config,
       publishedAt: t.publishedAt?.toISOString() ?? null,
       startedAt: t.startedAt?.toISOString() ?? null,
@@ -329,6 +330,7 @@ export class TournamentsService {
           platform: input.platform,
           startsAt: new Date(input.startsAt),
           maxPlayers: input.maxPlayers,
+          requireConfirmedRiotId: input.requireConfirmedRiotId ?? true,
           seed: randomInt(0, 2 ** 31 - 1),
           createdById: admin.id,
         },
@@ -362,6 +364,9 @@ export class TournamentsService {
           ...(input.platform !== undefined && { platform: input.platform }),
           ...(input.startsAt !== undefined && { startsAt: new Date(input.startsAt) }),
           ...(input.maxPlayers !== undefined && { maxPlayers: input.maxPlayers }),
+          ...(input.requireConfirmedRiotId !== undefined && {
+            requireConfirmedRiotId: input.requireConfirmedRiotId,
+          }),
           ...(input.config !== undefined && {
             format: input.config.format,
             config: json(input.config),
@@ -759,6 +764,9 @@ export class TournamentsService {
     if (!riot) return 'Add your Riot ID on your profile to register.';
     if (riot.platform !== t.platform) {
       return `This tournament is played on ${t.platform}; your Riot ID is on ${riot.platform}.`;
+    }
+    if (t.requireConfirmedRiotId && !riot.verifiedAt) {
+      return 'Confirm your Riot ID on your profile to register.';
     }
     if (t.registrations.length >= t.maxPlayers) return 'The tournament is full.';
     return null;

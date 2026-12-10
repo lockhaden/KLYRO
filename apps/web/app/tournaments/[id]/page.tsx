@@ -142,6 +142,7 @@ function Header({ t }: { t: TournamentDetail }) {
       <p className="text-sm text-muted">
         {formatDateTime(t.startsAt)} · Server {t.platform} · TFT Solo · {FORMAT_LABELS[t.format]} ·{' '}
         {t.registeredCount} / {t.maxPlayers} players
+        {t.requireConfirmedRiotId && ' · Confirmed Riot ID required'}
       </p>
       <p className="text-sm text-muted">{formatSummary(t.config)}</p>
       {t.description && <p className="whitespace-pre-line">{t.description}</p>}

@@ -62,6 +62,9 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
   const [platform, setPlatform] = useState<RiotPlatform>(existing?.platform ?? 'EUW1');
   const [startsAt, setStartsAt] = useState(toLocalInput(existing?.startsAt ?? defaultStart()));
   const [maxPlayers, setMaxPlayers] = useState(String(existing?.maxPlayers ?? 64));
+  const [requireConfirmed, setRequireConfirmed] = useState(
+    existing?.requireConfirmedRiotId ?? true,
+  );
   const [format, setFormat] = useState<TournamentConfig['format']>(config?.format ?? 'TOP4_CUT');
   const [assignment, setAssignment] = useState<'snake' | 'random'>(
     config?.format === 'TOP4_CUT' ? config.assignment : 'snake',
@@ -104,6 +107,7 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
       platform,
       startsAt: Number.isNaN(start.getTime()) ? '' : start.toISOString(),
       maxPlayers: Number(maxPlayers),
+      requireConfirmedRiotId: requireConfirmed,
       config: buildConfig(),
     };
     setPending(true);
@@ -180,6 +184,21 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
             />
           </Labeled>
         </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={requireConfirmed}
+            onChange={(e) => setRequireConfirmed(e.target.checked)}
+          />
+          <span>
+            Require a confirmed Riot ID
+            <span className="block text-muted">
+              Players confirm their Riot ID on their profile before they can register. Turning this
+              on later does not remove players who already registered.
+            </span>
+          </span>
+        </label>
       </fieldset>
 
       <fieldset className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5">
