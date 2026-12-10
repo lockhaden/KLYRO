@@ -6,6 +6,11 @@ import {
   TFT_LOBBY_SEATS,
 } from '@tacticians-arena/contracts/constants';
 import {
+  COMMON_TIME_ZONES,
+  EVENT_TIME_ZONE,
+  utcToZonedTime,
+  zoneCity,
+  zonedTimeToUtc,
   type CreateTournamentRequest,
   type ErrorResponse,
   type PointsStageConfig,
@@ -29,17 +34,13 @@ type Stage = {
 const inputClass =
   'border border-border bg-background px-3 py-2 text-base outline-none focus:border-primary';
 
-/** ISO time to the value a datetime-local input expects, in the viewer's time zone. */
-function toLocalInput(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
+/** 19:00 in the default event zone, a week from now, as a datetime-local value. */
 function defaultStart(): string {
-  const d = new Date(Date.now() + 7 * 24 * 3600_000);
-  d.setHours(19, 0, 0, 0);
-  return d.toISOString();
+  const day = utcToZonedTime(
+    new Date(Date.now() + 7 * 24 * 3600_000).toISOString(),
+    EVENT_TIME_ZONE,
+  );
+  return `${day.slice(0, 10)}T19:00`;
 }
 
 function initialStages(config?: TournamentConfig): Stage[] {
@@ -62,10 +63,13 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
   const [name, setName] = useState(existing?.name ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
   // Read after mount: the server does not know the viewer's time zone.
-  const [zone, setZone] = useState('');
-  useEffect(() => setZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
+  const [viewerZone, setViewerZone] = useState('');
+  useEffect(() => setViewerZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
+  const [timeZone, setTimeZone] = useState(existing?.timeZone ?? EVENT_TIME_ZONE);
   const [platform, setPlatform] = useState<RiotPlatform | ''>(existing?.platform ?? '');
-  const [startsAt, setStartsAt] = useState(toLocalInput(existing?.startsAt ?? defaultStart()));
+  const [startsAt, setStartsAt] = useState(
+    existing ? utcToZonedTime(existing.startsAt, existing.timeZone) : defaultStart(),
+  );
   const [maxPlayers, setMaxPlayers] = useState(String(existing?.maxPlayers ?? 64));
   const [requireConfirmed, setRequireConfirmed] = useState(
     existing?.requireConfirmedRiotId ?? true,
@@ -114,12 +118,12 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
       });
       return;
     }
-    const start = new Date(startsAt);
     const body: CreateTournamentRequest = {
       name,
       description: description.trim() ? description : null,
       platform: platform as RiotPlatform, // checked just above
-      startsAt: Number.isNaN(start.getTime()) ? '' : start.toISOString(),
+      startsAt: zonedTimeToUtc(startsAt, timeZone) ?? '',
+      timeZone,
       maxPlayers: Number(maxPlayers),
       requireConfirmedRiotId: requireConfirmed,
       config: buildConfig(),
@@ -138,6 +142,18 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
   }
 
   const errors = (key: string) => error?.fieldErrors?.[key];
+  // "= Sat 16 Jan, 12:00 your time" when the viewer is in another zone.
+  const startUtc = zonedTimeToUtc(startsAt, timeZone);
+  const yourTime =
+    startUtc && viewerZone && viewerZone !== timeZone
+      ? `= ${new Date(startUtc).toLocaleString(undefined, {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        })} your time`
+      : undefined;
   const configErrors = Object.entries(error?.fieldErrors ?? {}).filter(([k]) =>
     k.startsWith('config.'),
   );
@@ -169,18 +185,27 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
             maxLength={2000}
           />
         </Labeled>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Labeled
-            label="Starts"
-            hint={`Your local time${zone ? ` (${zone})` : ''}`}
-            errors={errors('startsAt')}
-          >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Labeled label="Starts" hint={yourTime} errors={errors('startsAt')}>
             <input
               type="datetime-local"
               className={inputClass}
               value={startsAt}
               onChange={(e) => setStartsAt(e.target.value)}
             />
+          </Labeled>
+          <Labeled label="Time zone" errors={errors('timeZone')}>
+            <select
+              className={inputClass}
+              value={timeZone}
+              onChange={(e) => setTimeZone(e.target.value)}
+            >
+              {[...new Set([timeZone, ...COMMON_TIME_ZONES])].map((z) => (
+                <option key={z} value={z}>
+                  {zoneCity(z)}
+                </option>
+              ))}
+            </select>
           </Labeled>
           <Labeled label="Server" errors={errors('platform')}>
             <select
