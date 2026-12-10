@@ -177,7 +177,7 @@ function TodoCard({ t, now, reload }: { t: ManagedTournament; now: number; reloa
 
   async function run() {
     if (action === 'results') {
-      window.location.assign(`/tournaments/${t.id}?tab=lobbies`);
+      window.location.assign(`/tournaments/${t.id}/run`);
       return;
     }
     const path = { publish: 'publish', open_check_in: 'open-check-in', start: 'start' }[action];

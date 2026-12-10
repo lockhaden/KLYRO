@@ -21,6 +21,7 @@ Versions follow [semantic versioning](https://semver.org). Alpha releases can ch
   - Every admin action and result change is written to an audit log, shown on the tournament's Log tab.
 - Site header with navigation on every page.
 - Organize screen for admins (`/organize`): counts of live, check-in, registration and draft events; a "needs your attention" list with lobby result progress, check-in counts, start problems and a one-click next step (publish, open check-in, start, enter results); finished events. Backed by `GET /v1/tournaments/manage`.
+- Match day screen for admins (`/tournaments/:id/run`): every lobby of the current round open for result entry at once, waiting lobbies first, a progress bar, "copy lobby lists" for Discord, and the next round appearing on its own. Linked from Organize and the tournament page.
 - Engine `top4CutStandings`: live standings for Top 4 cut while it runs (engine 0.5.0).
 - `pnpm dev` ends its startup output with the local addresses: web app, API and Mailpit.
 
