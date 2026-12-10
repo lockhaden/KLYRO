@@ -26,7 +26,6 @@
     ],
     "deny": [
       "Read(./.env)",
-      "Read(./.env.*)",
       "Bash(pnpm exec prisma migrate reset:*)",
       "Bash(pnpm exec prisma db push:*)"
     ]
