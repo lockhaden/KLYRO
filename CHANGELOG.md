@@ -20,6 +20,7 @@ Versions follow [semantic versioning](https://semver.org). Alpha releases can ch
   - Admins enter each lobby's placements, with filler seats and no-shows; the next round or game is formed automatically, and the latest game's results can be corrected.
   - Every admin action and result change is written to an audit log, shown on the tournament's Log tab.
 - Site header with navigation on every page.
+- Daily cleanup in the API: expired sessions, email verification links and password reset links are deleted a minute after start and then every `CLEANUP_INTERVAL_HOURS` (default 24).
 - Organize screen for admins (`/organize`): counts of live, check-in, registration and draft events; a "needs your attention" list with lobby result progress, check-in counts, start problems and a one-click next step (publish, open check-in, start, enter results); finished events. Backed by `GET /v1/tournaments/manage`.
 - Tournaments require a confirmed Riot ID to register by default; admins can turn this off per event.
 - Lobby leaders: the best-seeded player of each lobby invites the others to a Normal TFT game. Players see who their leader is (and the leader sees whom to invite) on the tournament page; match day and the copied lobby lists name the leader.

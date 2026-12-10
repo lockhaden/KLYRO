@@ -67,6 +67,7 @@ export async function startApp(
     mail: { transport: 'memory', host: '', port: 0, from: 'test@example.com' },
     throttle: false,
     resultImportIntervalMs: 0,
+    cleanupIntervalMs: 0,
     ...overrides,
   };
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.with(config)] })

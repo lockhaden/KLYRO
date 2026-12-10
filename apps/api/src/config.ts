@@ -23,6 +23,8 @@ export interface AppConfig {
   riotResultImport: boolean;
   /** How often live lobbies are checked with Riot; 0 turns the automatic check off. */
   resultImportIntervalMs: number;
+  /** How often expired sessions and link tokens are deleted; 0 turns it off. */
+  cleanupIntervalMs: number;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -50,5 +52,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     riotApiKey: env.RIOT_API_KEY || null,
     riotResultImport: env.RIOT_RESULT_IMPORT !== 'off',
     resultImportIntervalMs: Number(env.RESULT_IMPORT_INTERVAL_SECONDS ?? 120) * 1000,
+    cleanupIntervalMs: Number(env.CLEANUP_INTERVAL_HOURS ?? 24) * 3_600_000,
   };
 }
