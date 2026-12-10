@@ -9,6 +9,37 @@ import { configureApp } from '../src/setup';
 import { RIOT_CLIENT, type RiotClient } from '../src/riot/riot-client';
 import { PICK_INDEX } from '../src/riot/riot-verification.service';
 import { FakeRiotClient } from './fake-riot';
+import { SESSION_COOKIE, hashToken, newToken } from '../src/auth/tokens';
+
+/**
+ * A verified user with a live session, created straight in the database: much
+ * faster than signing up when a test needs many players. Returns the session token.
+ */
+export async function seedUser(
+  prisma: PrismaClient,
+  username: string,
+  roles: Array<'PLAYER' | 'ADMIN'> = ['PLAYER'],
+): Promise<{ id: string; token: string }> {
+  const user = await prisma.user.create({
+    data: {
+      email: `${username.toLowerCase()}@example.com`,
+      username,
+      usernameNormalized: username.toLowerCase(),
+      termsAcceptedAt: new Date(),
+      emailVerifiedAt: new Date(),
+      roles,
+    },
+  });
+  const token = newToken();
+  await prisma.session.create({
+    data: {
+      userId: user.id,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(Date.now() + 3_600_000),
+    },
+  });
+  return { id: user.id, token };
+}
 
 export const WEB = 'http://localhost:3000';
 
@@ -17,6 +48,8 @@ export interface Harness {
   prisma: PrismaClient;
   mail: MemoryMailer;
   riot: FakeRiotClient;
+  /** A provider from the running app, such as a service to call directly. */
+  get<T>(token: unknown): T;
   close(): Promise<void>;
   reset(): Promise<void>;
 }
@@ -33,6 +66,7 @@ export async function startApp(
     webOrigins: [WEB],
     mail: { transport: 'memory', host: '', port: 0, from: 'test@example.com' },
     throttle: false,
+    resultImportIntervalMs: 0,
     ...overrides,
   };
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.with(config)] })
@@ -53,12 +87,13 @@ export async function startApp(
     prisma,
     mail,
     riot: riot as FakeRiotClient,
+    get: <T>(token: unknown) => app.get<T>(token as never),
     async close() {
       await prisma.$disconnect();
       await app.close();
     },
     async reset() {
-      await prisma.$executeRawUnsafe('TRUNCATE TABLE users CASCADE');
+      await prisma.$executeRawUnsafe('TRUNCATE TABLE users, riot_tft_matches CASCADE');
       mail.outbox.length = 0;
       if (riot instanceof FakeRiotClient) riot.clear();
     },
@@ -75,6 +110,12 @@ export class Client {
 
   get hasSession(): boolean {
     return this.cookie !== undefined;
+  }
+
+  /** Uses a session token minted directly in the database (see seedUser). */
+  useSession(token: string): this {
+    this.cookie = `${SESSION_COOKIE}=${token}`;
+    return this;
   }
 
   async call<T = any>(

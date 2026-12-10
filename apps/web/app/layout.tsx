@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { SiteHeader } from '@/components/site-header';
 import './globals.css';
 
 const LEGAL_SITE = 'https://lockhaden.github.io/tacticians-arena-site';
@@ -13,10 +14,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="flex min-h-screen flex-col antialiased">
+        <SiteHeader />
         <div className="flex-1">{children}</div>
         {/* Riot requires this notice on every product that uses its API or assets. */}
         <footer className="border-t border-border px-6 py-6 text-xs text-muted">
-          <div className="mx-auto flex max-w-3xl flex-col gap-2">
+          <div className="mx-auto flex max-w-5xl flex-col gap-2">
             <p>
               Tacticians Arena isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views
               or opinions of Riot Games or anyone officially involved in producing or managing Riot

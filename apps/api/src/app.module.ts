@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module';
 import { MeModule } from './me/me.module';
 import { RiotModule } from './riot/riot.module';
 import { AdminModule } from './admin/admin.module';
+import { TournamentsModule } from './tournaments/tournaments.module';
 
 function emailKey(body: unknown): string {
   const email = (body as { email?: unknown } | undefined)?.email;
@@ -66,6 +67,7 @@ export class AppModule {
         RiotModule,
         MeModule,
         AdminModule,
+        TournamentsModule,
       ],
       providers: [
         { provide: APP_GUARD, useClass: ThrottlerGuard },

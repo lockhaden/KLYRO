@@ -73,6 +73,10 @@ model User {
   passwordResetTokens     PasswordResetToken[]
   externalIdentities      ExternalIdentity[]
   riotAccount             RiotAccount?
+  tournamentsCreated      Tournament[]             @relation("TournamentCreator")
+  registrations           TournamentRegistration[]
+  resultsEntered          LobbyGameResult[]        @relation("ResultEnteredBy")
+  auditLogEntries         AuditLogEntry[]          @relation("AuditActor")
 
   @@map("users")
 }
@@ -169,4 +173,169 @@ model RiotAccount {
 
   @@index([riotIdNormalized])
   @@map("riot_accounts")
+}
+
+// ---------------------------------------------------------------------------
+// E4 to E6 Competitions (TFT Solo)
+// ---------------------------------------------------------------------------
+
+enum TournamentFormat {
+  /// Top 4 of each lobby advance until a final lobby of 8.
+  TOP4_CUT
+  /// Placement points over stages with cuts.
+  POINTS
+
+  @@map("tournament_format")
+}
+
+/// DRAFT (only admins see it) -> REGISTRATION -> CHECK_IN -> LIVE -> COMPLETED.
+/// CANCELLED from any state before COMPLETED.
+enum TournamentStatus {
+  DRAFT
+  REGISTRATION
+  CHECK_IN
+  LIVE
+  COMPLETED
+  CANCELLED
+
+  @@map("tournament_status")
+}
+
+model Tournament {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  name        String
+  description String?
+  /// Always "tft" for now; LoL arrives with bracket formats.
+  game        String           @default("tft")
+  format      TournamentFormat
+  /// Format options as packages/contracts tournamentConfigSchema describes them.
+  config      Json
+  status      TournamentStatus @default(DRAFT)
+  /// Riot server the event is played on, for example EUW1.
+  platform    String
+  startsAt    DateTime         @map("starts_at")
+  maxPlayers  Int              @map("max_players")
+  /// Seed for every random step in the engine (random lobbies, tiebreak draws).
+  seed        Int
+  createdById String?          @map("created_by_id") @db.Uuid
+  publishedAt DateTime?        @map("published_at")
+  startedAt   DateTime?        @map("started_at")
+  completedAt DateTime?        @map("completed_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  createdBy     User?                    @relation("TournamentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  registrations TournamentRegistration[]
+  games         TournamentGame[]
+  auditLog      AuditLogEntry[]
+
+  @@index([status, startsAt])
+  @@map("tournaments")
+}
+
+/// A player's entry. The entrant id in the engine is this row's id. The Riot
+/// ID is a snapshot taken at registration, so later profile edits do not
+/// change who played.
+model TournamentRegistration {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  tournamentId String    @map("tournament_id") @db.Uuid
+  /// Null once the player deletes their account; the entry and its results stay.
+  userId       String?   @map("user_id") @db.Uuid
+  username     String
+  riotGameName String    @map("riot_game_name")
+  riotTagLine  String    @map("riot_tag_line")
+  riotVerified Boolean   @map("riot_verified")
+  /// Riot's account id for the snapshot Riot ID, once known: copied from a
+  /// confirmed Riot ID, or looked up when results are imported.
+  riotPuuid    String?   @map("riot_puuid")
+  /// 1 = top seed. Registration order unless an admin changes it.
+  seed         Int
+  checkedInAt  DateTime? @map("checked_in_at")
+  /// Set when the event starts: true for the players who play it.
+  playing      Boolean   @default(false)
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user       User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([tournamentId, userId])
+  @@index([userId])
+  @@map("tournament_registrations")
+}
+
+/// One game (points format) or round (Top 4 cut), with the lobbies the engine
+/// formed for it. Lobbies are stored as engine Lobby objects of registration ids.
+model TournamentGame {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  tournamentId String   @map("tournament_id") @db.Uuid
+  /// 0-based order of play within the tournament.
+  sequence     Int
+  /// 0-based stage and game within the stage (points format); stage 0 and game = round for Top 4 cut.
+  stage        Int
+  gameInStage  Int      @map("game_in_stage")
+  isFinal      Boolean  @map("is_final")
+  lobbies      Json
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tournament Tournament        @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  results    LobbyGameResult[]
+
+  @@unique([tournamentId, sequence])
+  @@map("tournament_games")
+}
+
+enum ResultSource {
+  MANUAL
+  RIOT_API
+
+  @@map("result_source")
+}
+
+/// Verified placements of one lobby in one game: engine Placement objects.
+model LobbyGameResult {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  gameId      String       @map("game_id") @db.Uuid
+  lobbyIndex  Int          @map("lobby_index")
+  placements  Json
+  source      ResultSource @default(MANUAL)
+  /// The Riot match the placements came from (source RIOT_API).
+  riotMatchId String?      @map("riot_match_id")
+  enteredById String?      @map("entered_by_id") @db.Uuid
+  verifiedAt  DateTime     @default(now()) @map("verified_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  game      TournamentGame @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  enteredBy User?          @relation("ResultEnteredBy", fields: [enteredById], references: [id], onDelete: SetNull)
+
+  @@unique([gameId, lobbyIndex])
+  @@map("lobby_game_results")
+}
+
+/// Append-only record of organizer and admin actions, results above all.
+model AuditLogEntry {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  actorId      String?  @map("actor_id") @db.Uuid
+  tournamentId String?  @map("tournament_id") @db.Uuid
+  action       String
+  data         Json
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  actor      User?       @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  tournament Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@index([tournamentId, createdAt])
+  @@map("audit_log_entries")
+}
+
+/// Raw tft-match-v1 payloads, kept apart from platform records as fetched.
+/// Lobby results point at them by match id.
+model RiotTftMatch {
+  matchId   String   @id @map("match_id")
+  platform  String
+  /// When the game was played, from the payload.
+  playedAt  DateTime @map("played_at")
+  payload   Json
+  fetchedAt DateTime @default(now()) @map("fetched_at")
+
+  @@map("riot_tft_matches")
 }

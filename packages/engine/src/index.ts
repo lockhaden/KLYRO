@@ -11,7 +11,7 @@
  */
 
 /** Bumped whenever scoring or standings logic changes; stored with every standings snapshot. */
-export const ENGINE_VERSION = '0.4.0';
+export const ENGINE_VERSION = '0.5.0';
 
 /** Games Tacticians Arena supports through game adapters. */
 export const SUPPORTED_GAMES = ['lol', 'tft'] as const;
@@ -30,6 +30,7 @@ export { TIEBREAKERS, DEFAULT_TIEBREAKERS, type Tiebreaker } from './tiebreakers
 export {
   planTop4Cut,
   top4CutNext,
+  top4CutStandings,
   type Top4CutConfig,
   type CompletedRound,
   type Top4CutStep,

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { EngineError } from '../errors.js';
 import { makeEntrants, seedOf, seedOrderResult } from '../test-helpers.js';
 import type { Entrant, Lobby } from '../types.js';
-import { planTop4Cut, top4CutNext, type CompletedRound, type Top4CutConfig } from './top4-cut.js';
+import {
+  planTop4Cut,
+  top4CutNext,
+  top4CutStandings,
+  type CompletedRound,
+  type Top4CutConfig,
+} from './top4-cut.js';
 
 /** Plays every round with `play` until the competition completes. */
 function run(entrants: Entrant[], config: Top4CutConfig = {}, play = seedOrderResult) {
@@ -141,5 +147,38 @@ describe('top4CutNext', () => {
 
   it('requires a seed for random lobbies', () => {
     expect(() => top4CutNext(makeEntrants(16), [], { assignment: 'random' })).toThrow(EngineError);
+  });
+});
+
+describe('top4CutStandings', () => {
+  it('ranks everyone still in as one band before any game', () => {
+    const standings = top4CutStandings(makeEntrants(16), []);
+    expect(standings).toHaveLength(16);
+    expect(standings.every((s) => s.rank === 1 && s.rankTo === 16)).toBe(true);
+    expect(standings.every((s) => s.eliminatedAfter === undefined)).toBe(true);
+  });
+
+  it('puts the eliminated below everyone still in while the competition runs', () => {
+    const entrants = makeEntrants(16);
+    const first = top4CutNext(entrants, []);
+    if (first.kind !== 'round') throw new Error('expected a round');
+    const rounds: CompletedRound[] = [
+      { lobbies: first.lobbies, results: first.lobbies.map((l) => seedOrderResult(l)) },
+    ];
+    const standings = top4CutStandings(entrants, rounds);
+    const stillIn = standings.filter((s) => s.eliminatedAfter === undefined);
+    expect(stillIn).toHaveLength(8);
+    expect(stillIn.every((s) => s.rank === 1 && s.rankTo === 8)).toBe(true);
+    const out = standings.filter((s) => s.eliminatedAfter === 0);
+    expect(out).toHaveLength(8);
+    expect(out.every((s) => s.rank === 9 && s.rankTo === 16)).toBe(true);
+    expect(standings.slice(0, 8)).toEqual(stillIn);
+    expect(stillIn.every((s) => s.stats.games === 1)).toBe(true);
+  });
+
+  it('matches the final standings once the competition is complete', () => {
+    const entrants = makeEntrants(20);
+    const { rounds, standings } = run(entrants);
+    expect(top4CutStandings(entrants, rounds)).toEqual(standings);
   });
 });

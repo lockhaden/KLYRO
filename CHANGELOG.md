@@ -8,8 +8,23 @@ Versions follow [semantic versioning](https://semver.org). Alpha releases can ch
 
 - Signing in needs a confirmed email. An unconfirmed account gets a "confirm your email" message and a fresh link (at most one a minute) instead of a session. Sessions that started before this change keep working, and the profile still offers to resend the link.
 
+- Self-serve organizer sign-up is paused: only admins create and run tournaments for now. The profile no longer offers "Become an organizer", and `POST /v1/me/organizer` answers 403 `organizer_signup_paused`.
+- Deleting an account drops its sign-ups for events that have not started and anonymizes its entries in events that have, so results stay whole.
+
 ### Added
 
+- TFT Solo tournaments in the app, on the existing engine (Top 4 cut and Points formats):
+  - Tournament list and tournament pages with players, lobbies and live standings.
+  - Players register with the Riot ID on their profile (it must be on the event's server), withdraw, and check in.
+  - Admins create and edit tournaments (format, points table, stages and cuts), publish, open check-in, start, cancel, remove players and check them in by hand.
+  - Admins enter each lobby's placements, with filler seats and no-shows; the next round or game is formed automatically, and the latest game's results can be corrected.
+  - Every admin action and result change is written to an audit log, shown on the tournament's Log tab.
+- Site header with navigation on every page.
+- Organize screen for admins (`/organize`): counts of live, check-in, registration and draft events; a "needs your attention" list with lobby result progress, check-in counts, start problems and a one-click next step (publish, open check-in, start, enter results); finished events. Backed by `GET /v1/tournaments/manage`.
+- Lobby leaders: the best-seeded player of each lobby invites the others to a Normal TFT game. Players see who their leader is (and the leader sees whom to invite) on the tournament page; match day and the copied lobby lists name the leader.
+- Lobby placements imported from Riot TFT match history (`RIOT_RESULT_IMPORT`, needs `RIOT_API_KEY`): live lobbies are checked every two minutes and a "Fetch from Riot" button looks right away. The lobby's game is found among its players' recent matches; only a complete record (every placement from 1st to 8th) is accepted, so a game still in progress is never imported early; filler players are skipped, missing players become no-shows, results typed in by hand are never replaced, and raw match payloads are kept in `riot_tft_matches`.
+- Match day screen for admins (`/tournaments/:id/run`): every lobby of the current round open for result entry at once, waiting lobbies first, a progress bar, "copy lobby lists" for Discord, and the next round appearing on its own. Linked from Organize and the tournament page.
+- Engine `top4CutStandings`: live standings for Top 4 cut while it runs (engine 0.5.0).
 - `pnpm dev` ends its startup output with the local addresses: web app, API and Mailpit.
 
 ### Fixed

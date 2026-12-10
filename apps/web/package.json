@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@tacticians-arena/contracts": "workspace:*",
+    "@tacticians-arena/engine": "workspace:*",
     "@tacticians-arena/ui": "workspace:*",
     "next": "^16.5.0",
     "react": "^19.3.0",

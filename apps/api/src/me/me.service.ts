@@ -11,6 +11,9 @@ import { apiError, isUniqueViolation } from '../common/errors';
 import { PRISMA } from '../prisma/prisma.module';
 import { verifyPassword } from '../auth/tokens';
 
+/** Self-serve organizer sign-up; paused while only admins host. */
+export const ORGANIZER_SIGNUP_OPEN = false;
+
 @Injectable()
 export class MeService {
   constructor(@Inject(PRISMA) private readonly prisma: PrismaClient) {}
@@ -105,7 +108,18 @@ export class MeService {
     return this.view(userId);
   }
 
+  /**
+   * Self-serve organizer sign-up is paused (10 Dec 2026): only admins run
+   * tournaments for now. Set ORGANIZER_SIGNUP_OPEN to true to bring it back.
+   */
   async becomeOrganizer(user: User): Promise<MeResponse> {
+    if (!ORGANIZER_SIGNUP_OPEN) {
+      throw apiError(
+        HttpStatus.FORBIDDEN,
+        'organizer_signup_paused',
+        'Hosting tournaments is limited to admins for now.',
+      );
+    }
     if (!user.emailVerifiedAt) {
       throw apiError(
         HttpStatus.FORBIDDEN,
@@ -128,7 +142,21 @@ export class MeService {
         password: ['Your password is not right.'],
       });
     }
-    // Sessions, tokens, identities and the Riot account cascade.
-    await this.prisma.user.delete({ where: { id: user.id } });
+    await this.prisma.$transaction([
+      // Sign-ups for events that have not started are simply dropped.
+      this.prisma.tournamentRegistration.deleteMany({
+        where: {
+          userId: user.id,
+          tournament: { status: { in: ['DRAFT', 'REGISTRATION', 'CHECK_IN'] } },
+        },
+      }),
+      // Played events keep the entry so results and standings stay whole, without the person.
+      this.prisma.tournamentRegistration.updateMany({
+        where: { userId: user.id },
+        data: { username: 'Deleted player', riotGameName: 'deleted', riotTagLine: '0000' },
+      }),
+      // Sessions, tokens, identities and the Riot account cascade.
+      this.prisma.user.delete({ where: { id: user.id } }),
+    ]);
   }
 }

@@ -1,33 +1,10 @@
-import {
-  type CanActivate,
-  Controller,
-  type ExecutionContext,
-  HttpCode,
-  HttpStatus,
-  Inject,
-  Injectable,
-  Param,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, HttpCode, HttpStatus, Inject, Param, Post, UseGuards } from '@nestjs/common';
 import { type OkResponse } from '@tacticians-arena/contracts';
 import { z } from 'zod';
-import { apiError } from '../common/errors';
 import { parseBody } from '../common/zod';
-import { SessionGuard, type AuthContext } from '../auth/session';
+import { SessionGuard } from '../auth/session';
 import { RiotVerificationService } from '../riot/riot-verification.service';
-
-/** Runs after SessionGuard; requires the ADMIN role. */
-@Injectable()
-export class AdminGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const auth = context.switchToHttp().getRequest<{ auth?: AuthContext }>().auth;
-    if (!auth?.user.roles.includes('ADMIN')) {
-      throw apiError(HttpStatus.FORBIDDEN, 'admins_only', 'Only admins can do this.');
-    }
-    return true;
-  }
-}
+import { AdminGuard } from './admin.guard';
 
 const userIdSchema = z.object({ userId: z.uuid() });
 

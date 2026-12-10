@@ -13,7 +13,7 @@ Every format works by replay: pass the entrants, the configuration and the verif
 
 ## Format 1: Top 4 cut
 
-`top4CutNext(entrants, rounds, config)`, previewed with `planTop4Cut(n)` (64 players gives 64, 32, 16, 8).
+`top4CutNext(entrants, rounds, config)`, previewed with `planTop4Cut(n)` (64 players gives 64, 32, 16, 8). `top4CutStandings(...)` gives live standings: everyone still in shares the top band until the final.
 
 - Each round, the best 4 registered entrants of every lobby advance. Fillers never take an advancing spot.
 - When 8 or fewer remain, they play one final lobby; its placements rank 1 to 8.

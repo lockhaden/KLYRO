@@ -4,8 +4,10 @@ import type { ErrorResponse } from '@tacticians-arena/contracts';
 import { useState, type FormEvent } from 'react';
 import { AuthCard, Button, Field, FormError, formValues } from '@/components/form';
 import { api } from '@/lib/api';
+import { useRedirectIfSignedIn } from '@/lib/tournaments';
 
 export default function LoginPage() {
+  useRedirectIfSignedIn();
   const [error, setError] = useState<ErrorResponse | null>(null);
   const [pending, setPending] = useState(false);
 

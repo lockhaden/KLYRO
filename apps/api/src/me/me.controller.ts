@@ -73,7 +73,7 @@ export class MeController {
     return this.me.view(auth.user.id);
   }
 
-  /** Anyone can host tournaments once their email is verified. */
+  /** Paused: only admins host tournaments for now (see MeService.becomeOrganizer). */
   @Post('organizer')
   @HttpCode(HttpStatus.OK)
   becomeOrganizer(@Auth() auth: AuthContext): Promise<MeResponse> {
