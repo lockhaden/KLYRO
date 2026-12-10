@@ -183,6 +183,29 @@ describe.skipIf(!dbUrl)('importing lobby results from Riot (database)', () => {
     expect((await view(a, id)).games).toHaveLength(2);
   });
 
+  it('pauses automatic checks while Riot rejects the key, and tells admins', async () => {
+    const { a, id } = await liveEvent();
+    h.riot.status = { state: 'rejected', at: Date.parse('2026-12-12T18:30:00Z') };
+    const status = await a.call('GET', '/admin/riot-status');
+    expect(status.body).toEqual({
+      configured: true,
+      state: 'rejected',
+      at: '2026-12-12T18:30:00.000Z',
+    });
+
+    await h.get<RiotResultImporter>(RiotResultImporter).sweep(0);
+    expect(h.riot.calls).toBe(0);
+
+    h.riot.status = { state: 'ok', at: Date.now() };
+    await h.get<RiotResultImporter>(RiotResultImporter).sweep(0);
+    expect(h.riot.calls).toBeGreaterThan(0);
+    expect((await view(a, id)).games).toHaveLength(1); // Nothing found, nothing changed.
+
+    const player = await seedUser(h.prisma, 'Nosy');
+    const c = new Client(h.baseUrl).useSession(player.token);
+    expect((await c.call('GET', '/admin/riot-status')).status).toBe(403);
+  });
+
   it('falls back to manual entry without a Riot API key', async () => {
     const { a, id } = await liveEvent();
     h.riot.enabled = false;

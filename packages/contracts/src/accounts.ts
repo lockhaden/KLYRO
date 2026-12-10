@@ -200,3 +200,17 @@ export const deleteAccountRequestSchema = z.object({
   password: z.string().max(1024).optional(),
 });
 export type DeleteAccountRequest = z.infer<typeof deleteAccountRequestSchema>;
+
+/** How Riot last answered with the app's API key. */
+export const RIOT_KEY_STATES = ['ok', 'rejected', 'rate_limited'] as const;
+export type RiotKeyState = (typeof RIOT_KEY_STATES)[number];
+
+/** Response of GET /v1/admin/riot-status. */
+export const riotStatusResponseSchema = z.object({
+  /** False when no RIOT_API_KEY is set. */
+  configured: z.boolean(),
+  /** Null until the first Riot call since the API started. */
+  state: z.enum(RIOT_KEY_STATES).nullable(),
+  at: z.string().nullable(),
+});
+export type RiotStatusResponse = z.infer<typeof riotStatusResponseSchema>;

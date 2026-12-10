@@ -1,4 +1,5 @@
 import type { SignupMode } from '@tacticians-arena/contracts';
+import { DEFAULT_RIOT_RATE_LIMITS, type RateLimit, parseRateLimits } from './riot/riot-client';
 
 /** Runtime settings, read once from the environment. */
 export interface AppConfig {
@@ -29,6 +30,8 @@ export interface AppConfig {
   signupMode: SignupMode;
   /** "Report a problem" link in the site footer; null hides it. */
   feedbackUrl: string | null;
+  /** Caps of the Riot app key (the limiter stays a little under them). */
+  riotRateLimits: RateLimit[];
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -70,5 +73,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     // Fails closed: anything but "open" (a typo included) keeps sign-up invite-only.
     signupMode: (env.SIGNUP_MODE || 'open').trim().toLowerCase() === 'open' ? 'open' : 'invite',
     feedbackUrl: webLink(env.FEEDBACK_URL),
+    riotRateLimits: parseRateLimits(env.RIOT_APP_RATE_LIMITS) ?? DEFAULT_RIOT_RATE_LIMITS,
   };
 }
