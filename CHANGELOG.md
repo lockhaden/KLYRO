@@ -27,6 +27,8 @@ Versions follow [semantic versioning](https://semver.org). Alpha releases can ch
 - Match day screen for admins (`/tournaments/:id/run`): every lobby of the current round open for result entry at once, waiting lobbies first, a progress bar, "copy lobby lists" for Discord, and the next round appearing on its own. Linked from Organize and the tournament page.
 - Engine `top4CutStandings`: live standings for Top 4 cut while it runs (engine 0.5.0).
 - `pnpm dev` ends its startup output with the local addresses: web app, API and Mailpit.
+- Event rehearsal tests: 64- and 37-player Top 4 cut and Points-with-a-cut events run through the API from registration and check-in to the last lobby, with a filler seat and a no-show, and their standings are checked against every lobby result. No bugs turned up.
+- `pnpm seed:beta [players]` fills a local database with confirmed fake players (`beta01@beta.test` ..., admin `betaadmin@beta.test`, password `beta-walkthrough`) and one published event they are registered for, for walking through an event by hand. It refuses a database that is not on localhost.
 
 ### Fixed
 
