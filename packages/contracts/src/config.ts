@@ -7,5 +7,7 @@ export type SignupMode = (typeof SIGNUP_MODES)[number];
 /** Response of GET /v1/config: public settings the web app needs. */
 export const publicConfigSchema = z.object({
   signupMode: z.enum(SIGNUP_MODES),
+  /** Where players report problems (FEEDBACK_URL); null hides the footer link. */
+  feedbackUrl: z.string().nullable(),
 });
 export type PublicConfig = z.infer<typeof publicConfigSchema>;

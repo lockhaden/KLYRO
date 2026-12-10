@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { FeedbackLink } from '@/components/feedback-link';
 import { SiteHeader } from '@/components/site-header';
 import './globals.css';
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               </a>
               {' · '}
               <span>{process.env.NEXT_PUBLIC_APP_VERSION ?? 'dev'}</span>
+              <FeedbackLink />
             </p>
           </div>
         </footer>

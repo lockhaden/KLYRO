@@ -23,6 +23,7 @@ x-api-env: &api-env
   RIOT_API_KEY: ${RIOT_API_KEY:-}
   # Closed beta: sign-up needs an invite code unless set to open.
   SIGNUP_MODE: ${SIGNUP_MODE:-invite}
+  FEEDBACK_URL: ${FEEDBACK_URL:-}
 
 services:
   postgres:

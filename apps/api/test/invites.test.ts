@@ -53,9 +53,11 @@ describe.skipIf(!dbUrl)('invite-only sign-up (database)', () => {
   it('tells the web app which sign-up mode is on', async () => {
     expect((await new Client(h.baseUrl).call('GET', '/config')).body).toEqual({
       signupMode: 'invite',
+      feedbackUrl: null,
     });
     expect((await new Client(open.baseUrl).call('GET', '/config')).body).toEqual({
       signupMode: 'open',
+      feedbackUrl: null,
     });
   });
 
