@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org). Alpha releases can change anything.
 
+## [Unreleased]
+
+### Fixed
+
+- `pnpm dev` starts the API and worker on Windows. Before, only the web app came up there.
+- `pnpm format:check` passes on Windows clones: text files are checked out with LF line endings.
+
 ## [0.1.0-alpha.2] - 2026-12-09
 
 ### Fixed
