@@ -106,6 +106,14 @@ describe.skipIf(!dbUrl)('invite-only sign-up (database)', () => {
     expect(await users()).toBe(0);
   });
 
+  it('answers a client error, not a server error, for ids that are not ids', async () => {
+    const a = await admin();
+    expect((await a.call('POST', '/admin/invites/not-an-id/revoke')).status).toBeLessThan(500);
+    expect(
+      (await a.call('POST', '/admin/users/not-an-id/riot-account/verify')).status,
+    ).toBeLessThan(500);
+  });
+
   it('refuses a revoked code and logs who revoked it', async () => {
     const a = await admin();
     const created = inviteSchema.parse((await a.call('POST', '/admin/invites', {})).body);
