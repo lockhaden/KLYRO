@@ -424,12 +424,11 @@ export class TournamentsService {
       }
       const entrants = players.map((r, i) => ({ id: r.id, seed: i + 1 }));
       const step = this.engineStep(t, entrants, []);
-      for (const e of entrants) {
-        await tx.tournamentRegistration.update({
-          where: { id: e.id },
-          data: { playing: true, seed: e.seed },
-        });
-      }
+      // One statement for all players, not one round trip each.
+      await tx.$executeRaw`
+        UPDATE tournament_registrations AS r SET playing = true, seed = v.seed
+        FROM unnest(${entrants.map((e) => e.id)}::uuid[], ${entrants.map((e) => e.seed)}::int[]) AS v(id, seed)
+        WHERE r.id = v.id`;
       await tx.tournament.update({
         where: { id },
         data: { status: 'LIVE', startedAt: new Date() },
@@ -554,7 +553,7 @@ export class TournamentsService {
         source: origin.source,
         riotMatchId: origin.source === 'RIOT_API' ? origin.matchId : null,
       };
-      await tx.lobbyGameResult.upsert({
+      const saved = await tx.lobbyGameResult.upsert({
         where: { gameId_lobbyIndex: { gameId: game.id, lobbyIndex } },
         create: { gameId: game.id, lobbyIndex, ...row },
         update: { ...row, verifiedAt: new Date() },
@@ -576,7 +575,9 @@ export class TournamentsService {
       });
 
       // Replay with the new result and move the event on if the game is complete.
-      const fresh = await this.load(tx, id, admin);
+      // The tournament row is locked, so the copy loaded above plus this result is current.
+      game.results = [...game.results.filter((r) => r.lobbyIndex !== lobbyIndex), saved];
+      const fresh = t;
       const latest = storedGames(fresh).at(-1) as StoredGame;
       if (!isComplete(latest)) return 'saved';
       const playing = fresh.registrations.filter((r) => r.playing);
