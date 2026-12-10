@@ -11,7 +11,7 @@ export default function NewTournamentPage() {
         <a href="/tournaments" className="text-sm text-muted hover:text-foreground">
           ← Tournaments
         </a>
-        <h1 className="text-3xl font-semibold">New tournament</h1>
+        <h1 className="text-4xl font-bold">New tournament</h1>
         <p className="text-sm text-muted">
           It starts as a draft that only admins see. Publish it to open registration.
         </p>
@@ -21,9 +21,7 @@ export default function NewTournamentPage() {
       ) : isAdmin(me) ? (
         <TournamentForm />
       ) : (
-        <p className="rounded-lg border border-border bg-surface p-6 text-muted">
-          Only admins can create tournaments for now.
-        </p>
+        <p className="panel p-6 text-muted">Only admins can create tournaments for now.</p>
       )}
     </main>
   );

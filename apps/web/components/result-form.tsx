@@ -82,7 +82,7 @@ export function ResultForm({
           <select
             value={values[id]}
             onChange={(e) => setValues({ ...values, [id]: e.target.value })}
-            className={`rounded-md border bg-background px-2 py-1 ${
+            className={`border bg-background px-2 py-1 ${
               duplicates.has(values[id] ?? '') ? 'border-warning' : 'border-border'
             }`}
           >

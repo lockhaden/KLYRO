@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { FormError } from '@/components/form';
 import { api } from '@/lib/api';
 
-/** "Fetch from Riot": looks for the lobby's finished game in Riot match history. */
+/** "Check now": looks for the lobby's finished game in Riot match history without waiting for the automatic check. */
 export function RiotImportButton({
   t,
   game,
@@ -46,9 +46,9 @@ export function RiotImportButton({
         type="button"
         onClick={fetchFromRiot}
         disabled={busy}
-        className="self-start rounded-md border border-border px-3 py-1.5 text-sm hover:border-primary disabled:opacity-60"
+        className="link self-start text-sm disabled:opacity-60"
       >
-        {busy ? 'Asking Riot…' : 'Fetch from Riot'}
+        {busy ? 'Checking Riot…' : 'Check now'}
       </button>
       {message && <p className="text-xs text-muted">{message}</p>}
       <FormError error={error} />

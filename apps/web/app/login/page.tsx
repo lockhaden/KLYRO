@@ -44,7 +44,7 @@ export default function LoginPage() {
         <Button pending={pending}>Sign in</Button>
       </form>
       {/* Riot Sign-On button goes here once Riot approves a production key. */}
-      <div className="flex justify-between text-sm">
+      <div className="flex flex-wrap justify-between gap-2 text-sm">
         <a href="/forgot-password" className="text-primary">
           Forgot your password?
         </a>

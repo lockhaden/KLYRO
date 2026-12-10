@@ -12,7 +12,16 @@ import { TFT_LOBBY_SEATS } from '@tacticians-arena/contracts/constants';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, FormError, Notice } from '@/components/form';
-import { Panel, Pill, StatusBadge, Warning } from '@/components/tournament-ui';
+import {
+  Panel,
+  Pill,
+  PlaceChip,
+  SeatBar,
+  Skeleton,
+  Stat,
+  StatusBadge,
+  Warning,
+} from '@/components/tournament-ui';
 import { ResultForm } from '@/components/result-form';
 import { RiotSourceNote } from '@/components/riot-import';
 import { api } from '@/lib/api';
@@ -67,8 +76,8 @@ export default function TournamentPage() {
 
   if (missing) {
     return (
-      <main className="mx-auto max-w-5xl px-6 py-10">
-        <h1 className="text-2xl font-semibold">Tournament not found</h1>
+      <main className="mx-auto max-w-6xl px-6 py-10">
+        <h1 className="text-3xl font-bold">Tournament not found</h1>
         <p className="text-muted">
           It may have been removed, or it is not published yet.{' '}
           <a className="text-primary" href="/tournaments">
@@ -79,7 +88,19 @@ export default function TournamentPage() {
       </main>
     );
   }
-  if (!t) return <main className="mx-auto max-w-5xl px-6 py-10 text-muted">Loading…</main>;
+  if (!t) {
+    return (
+      <main
+        className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10"
+        role="status"
+        aria-label="Loading tournament"
+      >
+        <Skeleton className="h-72" />
+        <Skeleton className="h-10 w-80" />
+        <Skeleton className="h-64" />
+      </main>
+    );
+  }
 
   const defaultTab: Tab =
     t.status === 'LIVE' ? 'lobbies' : t.status === 'COMPLETED' ? 'standings' : 'players';
@@ -93,7 +114,7 @@ export default function TournamentPage() {
   ];
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10">
       <Header t={t} />
       <div className="grid gap-4 lg:grid-cols-2">
         {(t.viewer.registration ||
@@ -103,18 +124,14 @@ export default function TournamentPage() {
         {t.viewer.canManage && <AdminControls t={t} reload={reload} />}
       </div>
 
-      <nav className="flex gap-1 border-b border-border" role="tablist">
+      <nav className="flex gap-2 overflow-x-auto border-b border-border" role="tablist">
         {tabs.map(([key, label]) => (
           <button
             key={key}
             role="tab"
             aria-selected={current === key}
             onClick={() => setTab(key)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
-              current === key
-                ? 'border-primary text-foreground'
-                : 'border-transparent text-muted hover:text-foreground'
-            }`}
+            className="tab shrink-0"
           >
             {label}
           </button>
@@ -131,21 +148,45 @@ export default function TournamentPage() {
 
 function Header({ t }: { t: TournamentDetail }) {
   return (
-    <header className="flex flex-col gap-3">
-      <a href="/tournaments" className="text-sm text-muted hover:text-foreground">
+    <header className="panel clip-corner relative flex flex-col gap-6 overflow-hidden p-6 sm:p-8">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-primary/20 blur-3xl"
+      />
+      <a
+        href="/tournaments"
+        className="relative w-fit font-display text-xs font-semibold tracking-widest text-muted uppercase hover:text-foreground"
+      >
         ← Tournaments
       </a>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-semibold">{t.name}</h1>
-        <StatusBadge status={t.status} />
+      <div className="relative flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="eyebrow">TFT Solo · {FORMAT_LABELS[t.format]}</span>
+          <StatusBadge status={t.status} />
+          {t.requireConfirmedRiotId && <Pill>Confirmed Riot ID required</Pill>}
+        </div>
+        <h1 className="text-4xl font-bold sm:text-5xl">{t.name}</h1>
+        {t.description && (
+          <p className="max-w-3xl whitespace-pre-line text-muted">{t.description}</p>
+        )}
       </div>
-      <p className="text-sm text-muted">
-        {formatDateTime(t.startsAt)} · Server {t.platform} · TFT Solo · {FORMAT_LABELS[t.format]} ·{' '}
-        {t.registeredCount} / {t.maxPlayers} players
-        {t.requireConfirmedRiotId && ' · Confirmed Riot ID required'}
+      <div className="relative grid grid-cols-2 gap-y-5 lg:grid-cols-4">
+        <Stat label="Starts">{formatDateTime(t.startsAt)}</Stat>
+        <Stat label="Server">{t.platform}</Stat>
+        <Stat label="Format">{FORMAT_LABELS[t.format]}</Stat>
+        <Stat label="Players">
+          <span className="flex flex-col gap-2">
+            <span className="font-mono">
+              {t.registeredCount}
+              <span className="text-muted">/{t.maxPlayers}</span>
+            </span>
+            <SeatBar taken={t.registeredCount} max={t.maxPlayers} />
+          </span>
+        </Stat>
+      </div>
+      <p className="relative border-t border-border pt-4 text-sm text-muted">
+        {formatSummary(t.config)}
       </p>
-      <p className="text-sm text-muted">{formatSummary(t.config)}</p>
-      {t.description && <p className="whitespace-pre-line">{t.description}</p>}
     </header>
   );
 }
@@ -279,13 +320,13 @@ function AdminControls({ t, reload }: { t: TournamentDetail; reload: () => void 
       title="Run this tournament"
       actions={
         editable && (
-          <a href={`/tournaments/${t.id}/edit`} className="text-sm text-primary">
+          <a href={`/tournaments/${t.id}/edit`} className="link text-sm">
             Edit details
           </a>
         )
       }
     >
-      <ol className="flex flex-col gap-1 text-sm text-muted">
+      <ol className="flex flex-col gap-2 text-sm text-muted">
         <Step done={t.status !== 'DRAFT'} label="Publish to open registration" />
         <Step
           done={['CHECK_IN', 'LIVE', 'COMPLETED'].includes(t.status)}
@@ -323,10 +364,7 @@ function AdminControls({ t, reload }: { t: TournamentDetail; reload: () => void 
           </Button>
         )}
         {t.status === 'LIVE' && (
-          <a
-            href={`/tournaments/${t.id}/run`}
-            className="rounded-md bg-primary px-4 py-2 font-medium text-white hover:opacity-90"
-          >
+          <a href={`/tournaments/${t.id}/run`} className="btn-primary">
             Open match day
           </a>
         )}
@@ -347,8 +385,15 @@ function AdminControls({ t, reload }: { t: TournamentDetail; reload: () => void 
 
 function Step({ done, label }: { done: boolean; label: string }) {
   return (
-    <li className={done ? 'text-success' : ''}>
-      {done ? '✓' : '○'} {label}
+    <li className={`flex items-center gap-3 ${done ? 'text-foreground' : ''}`}>
+      <span
+        className={`grid size-5 place-items-center border text-[11px] ${
+          done ? 'border-success/50 bg-success/15 text-success' : 'border-border'
+        }`}
+      >
+        {done ? '✓' : ''}
+      </span>
+      {label}
     </li>
   );
 }
@@ -367,22 +412,22 @@ function Players({ t, reload }: { t: TournamentDetail; reload: () => void }) {
   return (
     <div className="flex flex-col gap-3">
       <FormError error={error} />
-      <div className="overflow-x-auto rounded-lg border border-border">
+      <div className="panel overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-surface text-muted">
+          <thead>
             <tr>
-              <th className="px-4 py-2 font-medium">Seed</th>
-              <th className="px-4 py-2 font-medium">Player</th>
-              <th className="px-4 py-2 font-medium">Riot ID</th>
-              <th className="px-4 py-2 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Seed</th>
+              <th className="px-4 py-3 font-medium">Player</th>
+              <th className="px-4 py-3 font-medium">Riot ID</th>
+              <th className="px-4 py-3 font-medium">Status</th>
               {manage && beforeStart && <th className="px-4 py-2" />}
             </tr>
           </thead>
           <tbody>
             {t.entrants.map((e) => (
               <tr key={e.id} className="border-t border-border">
-                <td className="px-4 py-2 text-muted">{e.seed}</td>
-                <td className="px-4 py-2 font-medium">{e.username}</td>
+                <td className="px-4 py-3 font-mono text-muted">{e.seed}</td>
+                <td className="px-4 py-3 font-medium">{e.username}</td>
                 <td className="px-4 py-2">
                   {e.riotId}{' '}
                   {e.riotVerified ? (
@@ -405,7 +450,7 @@ function Players({ t, reload }: { t: TournamentDetail; reload: () => void }) {
                   <EntrantStatus t={t} e={e} />
                 </td>
                 {manage && beforeStart && (
-                  <td className="flex justify-end gap-3 px-4 py-2">
+                  <td className="flex justify-end gap-3 px-4 py-3">
                     {t.status === 'CHECK_IN' && (
                       <button
                         className="text-primary disabled:opacity-50"
@@ -471,8 +516,8 @@ function Lobbies({ t, reload }: { t: TournamentDetail; reload: () => void }) {
       {games.map((g) => (
         <section key={g.sequence} className="flex flex-col gap-3">
           <div className="flex items-baseline gap-3">
-            <h2 className="text-xl font-semibold">{gameLabel(t.config, g)}</h2>
-            <span className="text-sm text-muted">
+            <h2 className="text-2xl font-bold uppercase">{gameLabel(t.config, g)}</h2>
+            <span className="font-display text-xs font-semibold tracking-widest text-muted uppercase">
               {g.complete
                 ? 'All results in'
                 : `${g.lobbies.filter((l) => l.result).length} of ${g.lobbies.length} lobbies reported`}
@@ -519,8 +564,8 @@ function LobbyCard({
       actions={
         canEnter &&
         !editing && (
-          <button className="text-sm text-primary" onClick={() => setEditing(true)}>
-            {lobby.result ? 'Correct results' : 'Enter results'}
+          <button className="btn-secondary !px-3 !py-1.5 !text-xs" onClick={() => setEditing(true)}>
+            {lobby.result ? 'Correct results' : t.riotImport ? 'Enter by hand' : 'Enter results'}
           </button>
         )
       }
@@ -542,21 +587,21 @@ function LobbyCard({
           {!lobby.result && mine && lobby.entrants.includes(mine) && (
             <LeaderNote lobby={lobby} names={names} mine={mine} />
           )}
-          <ol className="flex flex-col divide-y divide-border text-sm">
+          <ol className="flex flex-col divide-y divide-border/70 text-sm">
             {rows.map((id) => {
               const placed = lobby.result?.placements.find((p) => p.entrantId === id);
               const counted = lobby.result?.counted[id];
               return (
                 <li
                   key={id}
-                  className={`flex items-center justify-between py-1.5 ${id === mine ? 'text-primary' : ''}`}
+                  className={`flex items-center justify-between gap-3 py-2 ${id === mine ? '-mx-2 bg-primary/10 px-2 text-primary' : ''}`}
                 >
                   <span>
                     <span className="font-medium">{names.get(id)?.username ?? 'Unknown'}</span>{' '}
                     <span className="text-muted">{names.get(id)?.riotId}</span>
                     {id === lobby.leaderId && (
-                      <span className="ml-2 rounded bg-primary/15 px-1.5 py-0.5 text-xs text-primary">
-                        Lobby leader
+                      <span className="ml-2">
+                        <Pill tone="primary">Lobby leader</Pill>
                       </span>
                     )}
                   </span>
@@ -566,7 +611,9 @@ function LobbyCard({
                         <span className="text-warning">No-show</span>
                       ) : (
                         <>
-                          {counted !== undefined && ordinal(counted)}
+                          {counted !== undefined && (
+                            <PlaceChip place={counted}>{ordinal(counted)}</PlaceChip>
+                          )}
                           {placed?.placement !== undefined && placed.placement !== counted && (
                             <span className="text-muted">
                               {' '}
@@ -617,17 +664,17 @@ function Standings({ t }: { t: TournamentDetail }) {
           {!points && ' Everyone still in shares the top band until the final.'}
         </p>
       )}
-      <div className="overflow-x-auto rounded-lg border border-border">
+      <div className="panel overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-surface text-muted">
+          <thead>
             <tr>
-              <th className="px-4 py-2 font-medium">Place</th>
-              <th className="px-4 py-2 font-medium">Player</th>
-              {points && <th className="px-4 py-2 text-right font-medium">Competition points</th>}
-              <th className="px-4 py-2 text-right font-medium">Games</th>
-              <th className="px-4 py-2 text-right font-medium">Top 4</th>
-              <th className="px-4 py-2 text-right font-medium">1st</th>
-              <th className="px-4 py-2 font-medium">Placements</th>
+              <th className="px-4 py-3 font-medium">Place</th>
+              <th className="px-4 py-3 font-medium">Player</th>
+              {points && <th className="px-4 py-3 text-right font-medium">Competition points</th>}
+              <th className="px-4 py-3 text-right font-medium">Games</th>
+              <th className="px-4 py-3 text-right font-medium">Top 4</th>
+              <th className="px-4 py-3 text-right font-medium">1st</th>
+              <th className="px-4 py-3 font-medium">Placements</th>
             </tr>
           </thead>
           <tbody>
@@ -636,8 +683,8 @@ function Standings({ t }: { t: TournamentDetail }) {
                 key={s.entrantId}
                 className={`border-t border-border ${s.entrantId === mine ? 'bg-primary/10' : ''}`}
               >
-                <td className="whitespace-nowrap px-4 py-2 font-medium">
-                  {rankLabel(s.rank, s.rankTo)}
+                <td className="whitespace-nowrap px-4 py-3 font-medium">
+                  <PlaceChip place={s.rank}>{rankLabel(s.rank, s.rankTo)}</PlaceChip>
                 </td>
                 <td className="px-4 py-2">
                   {names.get(s.entrantId)?.username ?? 'Unknown'}
@@ -645,11 +692,17 @@ function Standings({ t }: { t: TournamentDetail }) {
                     <span className="ml-2 text-xs text-muted">{outLabel(s.eliminatedAfter)}</span>
                   )}
                 </td>
-                {points && <td className="px-4 py-2 text-right font-semibold">{s.points}</td>}
-                <td className="px-4 py-2 text-right">{s.games}</td>
-                <td className="px-4 py-2 text-right">{s.topFours}</td>
-                <td className="px-4 py-2 text-right">{s.firstPlaces}</td>
-                <td className="px-4 py-2 text-muted">{s.placements.join(' · ') || '–'}</td>
+                {points && (
+                  <td className="px-4 py-3 text-right font-mono text-base font-bold text-secondary">
+                    {s.points}
+                  </td>
+                )}
+                <td className="px-4 py-3 text-right">{s.games}</td>
+                <td className="px-4 py-3 text-right">{s.topFours}</td>
+                <td className="px-4 py-3 text-right">{s.firstPlaces}</td>
+                <td className="px-4 py-3 font-mono text-xs text-muted">
+                  {s.placements.join(' · ') || '–'}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -690,7 +743,7 @@ function AuditLog({ id }: { id: string }) {
   }, [id]);
   if (!entries) return <p className="text-muted">Loading…</p>;
   return (
-    <ol className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface text-sm">
+    <ol className="panel flex flex-col divide-y divide-border text-sm">
       {entries.map((e) => (
         <li key={e.id} className="flex flex-col gap-1 px-4 py-3">
           <div className="flex justify-between gap-3">
@@ -739,7 +792,7 @@ function LeaderNote({
   if (lobby.leaderId === mine) {
     const others = lobby.entrants.filter((e) => e !== mine).map((e) => names.get(e)?.riotId);
     return (
-      <div className="rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">
+      <div className="border-l-2 border-primary bg-primary/10 p-3 text-sm">
         <p className="font-medium">You are the lobby leader.</p>
         <p className="text-muted">
           Open a Normal TFT lobby, invite everyone below and start the game when all are in. The
@@ -750,7 +803,7 @@ function LeaderNote({
     );
   }
   return (
-    <p className="rounded-md border border-border p-3 text-sm text-muted">
+    <p className="border-l-2 border-border bg-background/40 p-3 text-sm text-muted">
       Wait for an invite from the lobby leader,{' '}
       <span className="text-foreground">{leader?.username}</span> ({leader?.riotId}), to a Normal
       TFT game.

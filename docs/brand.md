@@ -2,19 +2,19 @@
 
 Brand name **Tacticians Arena** (trademark and domain not yet verified). Tagline: **Compete Beyond Ranked.**
 
-Premium dark esports look: clean, competitive, few gradients and little animation.
+Premium dark esports look: clean, competitive and a little futuristic. Angled corners, a faint grid, violet glow used sparingly, cyan for highlights. Display type is Chakra Petch, body type Inter, numbers Geist Mono. Motion is limited to hover states and the live pulse.
 
 | Token            | Hex     |
 | ---------------- | ------- |
-| Background       | #0B0B12 |
-| Surface          | #14141E |
-| Elevated surface | #1C1B29 |
+| Background       | #07070C |
+| Surface          | #0E0E16 |
+| Elevated surface | #16161F |
 | Primary purple   | #8B5CF6 |
-| Secondary blue   | #3B82F6 |
+| Secondary cyan   | #22D3EE |
 | Success          | #22C55E |
 | Warning          | #F59E0B |
-| Main text        | #F8FAFC |
-| Secondary text   | #A1A1AA |
-| Borders          | #292938 |
+| Main text        | #F4F4F8 |
+| Secondary text   | #8B8BA3 |
+| Borders          | #22222F |
 
 Tokens live in `packages/ui` (`src/index.ts` and `src/tokens.css`).
