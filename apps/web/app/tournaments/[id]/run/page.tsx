@@ -219,7 +219,7 @@ function LobbyEntry({
             onClick={() => setEditing(true)}
             className="self-start text-sm text-muted underline-offset-4 hover:text-foreground hover:underline"
           >
-            Riot can't find it? Enter placements by hand
+            Riot can’t find it? Enter placements by hand
           </button>
         </>
       ) : (

@@ -33,9 +33,8 @@ export default function TournamentsPage() {
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <p className="eyebrow">Teamfight Tactics</p>
           <h1 className="text-4xl font-bold">Tournaments</h1>
-          <p className="text-muted">Sign up, check in, play.</p>
+          <p className="text-muted">Teamfight Tactics events. Sign up, check in, play.</p>
         </div>
         {isAdmin(me) && (
           <a href="/tournaments/new" className="btn-primary">
@@ -51,11 +50,11 @@ export default function TournamentsPage() {
             role="tab"
             aria-selected={filter === f}
             onClick={() => setFilter(f)}
-            className={`px-4 py-2 font-display text-xs font-semibold tracking-widest uppercase transition ${
-              filter === f ? 'bg-primary text-white' : 'text-muted hover:text-foreground'
+            className={`px-4 py-2 text-sm font-semibold transition ${
+              filter === f ? 'bg-primary text-on-primary' : 'text-muted hover:text-foreground'
             }`}
           >
-            {f === 'upcoming' ? 'Upcoming and live' : f}
+            {{ upcoming: 'Upcoming and live', finished: 'Finished', all: 'All' }[f]}
           </button>
         ))}
       </div>
@@ -86,7 +85,7 @@ export default function TournamentsPage() {
                 className="panel group flex h-full gap-5 p-5 transition hover:border-primary/60 hover:bg-surface-elevated"
               >
                 <div className="flex w-16 shrink-0 flex-col items-center justify-center border border-border bg-background/60 py-2 clip-corner-sm">
-                  <span className="font-display text-[11px] font-semibold tracking-widest text-secondary uppercase">
+                  <span className="text-xs font-semibold text-primary">
                     {d.toLocaleString(undefined, { month: 'short' })}
                   </span>
                   <span className="font-display text-3xl leading-none font-bold">

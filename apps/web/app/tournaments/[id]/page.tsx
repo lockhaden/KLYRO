@@ -149,19 +149,14 @@ export default function TournamentPage() {
 function Header({ t }: { t: TournamentDetail }) {
   return (
     <header className="panel clip-corner relative flex flex-col gap-6 overflow-hidden p-6 sm:p-8">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-primary/20 blur-3xl"
-      />
-      <a
-        href="/tournaments"
-        className="relative w-fit font-display text-xs font-semibold tracking-widest text-muted uppercase hover:text-foreground"
-      >
+      <a href="/tournaments" className="relative w-fit text-sm text-muted hover:text-foreground">
         ← Tournaments
       </a>
       <div className="relative flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="eyebrow">TFT Solo · {FORMAT_LABELS[t.format]}</span>
+          <span className="text-sm font-medium text-muted">
+            TFT Solo · {FORMAT_LABELS[t.format]}
+          </span>
           <StatusBadge status={t.status} />
           {t.requireConfirmedRiotId && <Pill>Confirmed Riot ID required</Pill>}
         </div>
@@ -516,8 +511,8 @@ function Lobbies({ t, reload }: { t: TournamentDetail; reload: () => void }) {
       {games.map((g) => (
         <section key={g.sequence} className="flex flex-col gap-3">
           <div className="flex items-baseline gap-3">
-            <h2 className="text-2xl font-bold uppercase">{gameLabel(t.config, g)}</h2>
-            <span className="font-display text-xs font-semibold tracking-widest text-muted uppercase">
+            <h2 className="text-2xl font-bold">{gameLabel(t.config, g)}</h2>
+            <span className="text-sm text-muted">
               {g.complete
                 ? 'All results in'
                 : `${g.lobbies.filter((l) => l.result).length} of ${g.lobbies.length} lobbies reported`}

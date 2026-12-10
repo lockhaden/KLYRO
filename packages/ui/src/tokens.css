@@ -1,18 +1,28 @@
 /* Tacticians Arena design tokens for Tailwind v4. Import after `@import "tailwindcss";`. */
+/* One anchor hue: TFT gold. Everything else is neutral ink, plus a cool info tone and status colours. */
 @theme {
-  --color-background: #07070c;
-  --color-surface: #0e0e16;
-  --color-surface-elevated: #16161f;
-  --color-primary: #8b5cf6;
-  --color-secondary: #22d3ee;
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-foreground: #f4f4f8;
-  --color-muted: #8b8ba3;
-  --color-border: #22222f;
+  --color-background: oklch(0.155 0.006 250);
+  --color-surface: oklch(0.19 0.007 250);
+  --color-surface-elevated: oklch(0.225 0.008 250);
+  --color-primary: oklch(0.82 0.13 82);
+  --color-primary-strong: oklch(0.74 0.14 72);
+  --color-on-primary: oklch(0.2 0.02 70);
+  --color-secondary: oklch(0.78 0.07 230);
+  --color-success: oklch(0.76 0.14 150);
+  --color-warning: oklch(0.7 0.16 30);
+  --color-foreground: oklch(0.95 0.005 90);
+  --color-muted: oklch(0.68 0.012 250);
+  --color-border: oklch(0.3 0.008 250);
+  --color-grid: oklch(1 0 0 / 0.022);
+  --color-row-hover: oklch(1 0 0 / 0.03);
+  --color-selection: oklch(0.82 0.13 82 / 0.35);
+  --color-primary-tint: oklch(0.82 0.13 82 / 0.08);
+  --color-focus-ring: oklch(0.82 0.13 82 / 0.22);
+  --color-warning-edge: oklch(0.7 0.16 30 / 0.5);
+  --color-warning-tint: oklch(0.7 0.16 30 / 0.1);
 
   /* Filled in by the web app's font loader; these are the fallbacks. */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-chakra), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-chakra), var(--font-barlow), ui-sans-serif, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
