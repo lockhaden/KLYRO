@@ -7,6 +7,7 @@
 #   ./deploy/arena.sh status           what is running
 #   ./deploy/arena.sh logs [service]   follow logs (api, web, caddy, postgres)
 #   ./deploy/arena.sh admin <email>    make an account an admin
+#   ./deploy/arena.sh invite [uses] [note]  print a new invite code (default: 1 use)
 #   ./deploy/arena.sh backup           database dump to ./backups
 #   ./deploy/arena.sh down             stop everything (data is kept)
 #
@@ -71,6 +72,17 @@ case "$cmd" in
     echo "UPDATE users SET roles = array_append(roles, 'ADMIN') WHERE email = lower(:'email') AND NOT ('ADMIN' = ANY(roles));" |
       compose exec -T postgres psql -U tacticians_arena -v ON_ERROR_STOP=1 -v email="$email"
     ;;
+  invite)
+    need_env
+    uses="${1:-1}"
+    note="${2:-}"
+    if ! [[ "$uses" =~ ^[0-9]+$ ]] || (( uses < 1 || uses > 1000 )); then
+      echo "usage: $0 invite [uses 1-1000] [note]" >&2; exit 1
+    fi
+    # psql fills in :'max_uses' and :'note' safely from -v; the SQL prints the code.
+    compose exec -T postgres psql -U tacticians_arena -v ON_ERROR_STOP=1 -q -t -A \
+      -v max_uses="$uses" -v note="$note" < "$DIR/sql/create-invite.sql"
+    ;;
   backup)
     need_env
     mkdir -p backups
@@ -79,5 +91,5 @@ case "$cmd" in
     echo "Saved $out"
     ;;
   down) need_env; compose down ;;
-  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

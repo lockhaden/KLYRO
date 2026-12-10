@@ -43,6 +43,15 @@ nano deploy/.env.production # fill in SMTP_*, MAIL_FROM and RIOT_API_KEY
 
 Check it: `https://<your domain>/api/v1/health` should answer `{"status":"ok","service":"api"}`, and `./deploy/arena.sh logs api` should show `Riot API: on` if you set a key.
 
+Sign-up is invite-only by default (`SIGNUP_MODE=invite`). To create the first admin, make a code on the server, sign up with it at `https://<your domain>/signup?invite=CODE`, confirm your email, then make yourself an admin:
+
+```bash
+./deploy/arena.sh invite 1 "first admin"   # prints a code such as K7QM-X2PD
+./deploy/arena.sh admin you@example.com
+```
+
+After that, admins make invite codes on **Organize**.
+
 To type `arena up` instead of `./deploy/arena.sh up`, add an alias once:
 
 ```bash
@@ -58,6 +67,7 @@ echo "alias arena='$PWD/deploy/arena.sh'" >> ~/.bashrc && source ~/.bashrc
 | `arena status`                | What is running                                             |
 | `arena logs api`              | Follow a service's logs (`api`, `web`, `caddy`, `postgres`) |
 | `arena admin you@example.com` | Make an account an admin (sign up first)                    |
+| `arena invite [uses] [note]`  | Print a new invite code (default: 1 use), audit-logged      |
 | `arena backup`                | Save a database dump to `backups/`                          |
 | `arena down`                  | Stop everything; data is kept                               |
 

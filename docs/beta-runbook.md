@@ -5,7 +5,7 @@ For admins running a beta event. Commands assume the server setup in [deploy.md]
 ## Before the beta starts (once)
 
 - `deploy/.env.production` has `SIGNUP_MODE=invite` (the default) and `FEEDBACK_URL` set to where players report problems.
-- **First admin:** sign-up needs an invite code, and codes are made by admins. On a fresh server, set `SIGNUP_MODE=open`, run `arena up`, sign up, run `arena admin you@example.com`, then set `SIGNUP_MODE=invite` and run `arena up` again.
+- **First admin:** on a fresh server nobody can make codes on the site yet. Run `arena invite 1 "first admin"` on the server, sign up with the code it prints, confirm your email, then run `arena admin you@example.com`. `arena invite [uses] [note]` also works later, whenever the site is not at hand.
 - Make invite codes on **Organize → Invite codes**: one per player (uses 1), or one shared code with more uses and an expiry for a Discord announcement. Send players `https://<domain>/signup?invite=CODE`. Revoke a leaked code there; accounts already made with it stay.
 - Set up the daily backup cron job from deploy.md, and copy backups off the server.
 

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { inviteListResponseSchema, inviteSchema } from '@tacticians-arena/contracts';
 import { Client, flush, seedUser, startApp, type Harness } from './harness';
@@ -139,6 +141,33 @@ describe.skipIf(!dbUrl)('invite-only sign-up (database)', () => {
     const c = new Client(h.baseUrl).useSession(p.token);
     expect((await c.call('GET', '/admin/invites')).status).toBe(403);
     expect((await c.call('POST', '/admin/invites', {})).status).toBe(403);
+  });
+
+  it('makes a working code from the server command line (arena invite)', async () => {
+    // The SQL arena.sh feeds to psql, with psql's variables as query parameters.
+    const sql = readFileSync(
+      path.resolve(import.meta.dirname, '../../../deploy/sql/create-invite.sql'),
+      'utf8',
+    )
+      .replaceAll(":'max_uses'", '$1')
+      .replaceAll(":'note'", '$2');
+    const [row] = await h.prisma.$queryRawUnsafe<Array<{ code: string }>>(sql, 2, "Ana's first");
+    expect(row!.code).toMatch(/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+
+    const invite = await h.prisma.invite.findUniqueOrThrow({ where: { code: row!.code } });
+    expect(invite).toMatchObject({ maxUses: 2, usedCount: 0, note: "Ana's first" });
+    expect(invite.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/); // UUIDv7, like every other id
+    const log = await h.prisma.auditLogEntry.findFirstOrThrow({
+      where: { action: 'invite.create' },
+    });
+    expect(log.actorId).toBeNull();
+    expect(log.data).toMatchObject({ inviteId: invite.id, code: row!.code, via: 'cli' });
+
+    expect((await register(row!.code.toLowerCase())).status).toBe(202);
+    const empty = await h.prisma.$queryRawUnsafe<Array<{ code: string }>>(sql, 1, '');
+    expect(
+      (await h.prisma.invite.findUniqueOrThrow({ where: { code: empty[0]!.code } })).note,
+    ).toBeNull();
   });
 
   it('ignores codes in open mode', async () => {
