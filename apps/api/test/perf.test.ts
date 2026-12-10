@@ -117,6 +117,12 @@ describe.skipIf(!dbUrl || process.env.PERF !== '1')('performance (database)', ()
     await measure('GET /tournaments (list)', () => anon.call('GET', '/tournaments'));
     await measure('GET /tournaments/:id (visitor)', () => anon.call('GET', `/tournaments/${id}`));
     await measure('GET /tournaments/:id (player)', () => player.call('GET', `/tournaments/${id}`));
+    // In-process, without HTTP: the real cost of building the tournament page (queries + standings).
+    const service = h.get<TournamentsService>(TournamentsService);
+    await measure('TournamentsService.detail() in-process', async () => {
+      await service.detail(id, null);
+      return { status: 200 };
+    });
     await measure('GET /tournaments/manage (Organize)', () =>
       admin.call('GET', '/tournaments/manage'),
     );

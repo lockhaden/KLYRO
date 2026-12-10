@@ -6,6 +6,7 @@ Versions follow [semantic versioning](https://semver.org). Alpha releases can ch
 
 ### Changed
 
+- Performance pass (numbers in `docs/performance.md`): starting a 64-player event takes 14 database queries instead of 77, saving a result 12 instead of 18, and the Riot import check makes no query while nothing is live, so a scale-to-zero database can sleep. Pages no longer ship zod to the browser (34 KB gzipped less on the tournament, run, edit, new and profile pages) and ask for `/me` and `/config` once per page instead of twice.
 - Deploys can use an outside, managed Postgres: set `DATABASE_URL` (and `DIRECT_DATABASE_URL` for providers with a pooler) in `deploy/.env.production`, with the provider's CA in `deploy/certs/`. The local `postgres` service then stays off (compose profile `local-db`, which `arena.sh` turns on when `DATABASE_URL` is empty), migrations use the direct URL, and `arena admin`, `invite` and `backup` run in a throwaway `postgres:17` client container. Without the new settings nothing changes. See "Outside database" in `docs/deploy.md`.
 - Riot API calls share one rate limiter for the app key: 90% of 20 calls a second and 100 every two minutes by default (`RIOT_APP_RATE_LIMITS`), switching to the caps Riot reports in `X-App-Rate-Limit`. On a 429 every call waits for `Retry-After` and the call is retried up to twice. When Riot rejects the key (401/403), automatic result imports pause until a call works again or the API restarts, and `/organize` shows admins a warning (`GET /v1/admin/riot-status`).
 
