@@ -116,6 +116,8 @@ export const createTournamentRequestSchema = z.object({
     .min(2, 'At least 2 players.')
     .max(512, 'At most 512 players.'),
   config: tournamentConfigSchema,
+  /** Only players with a confirmed Riot ID can register. On unless set to false. */
+  requireConfirmedRiotId: z.boolean().optional(),
 });
 export type CreateTournamentRequest = z.infer<typeof createTournamentRequestSchema>;
 
@@ -228,6 +230,7 @@ export type StandingView = z.infer<typeof standingViewSchema>;
 
 export const tournamentDetailSchema = tournamentSummarySchema.extend({
   description: z.string().nullable(),
+  requireConfirmedRiotId: z.boolean(),
   config: tournamentConfigSchema,
   publishedAt: z.string().nullable(),
   startedAt: z.string().nullable(),

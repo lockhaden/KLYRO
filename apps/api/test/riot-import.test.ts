@@ -35,6 +35,10 @@ describe.skipIf(!dbUrl)('importing lobby results from Riot (database)', () => {
       const u = await seedUser(h.prisma, name, ['PLAYER']);
       const c = new Client(h.baseUrl).useSession(u.token);
       await c.call('PUT', '/me/riot-account', { gameName: name, tagLine: 'EUW', platform: 'EUW1' });
+      await h.prisma.riotAccount.update({
+        where: { userId: u.id },
+        data: { verifiedAt: new Date(), verificationMethod: 'ADMIN', puuid: `puuid-${name}` },
+      });
       h.riot.addPlayer(name, 'EUW', `puuid-${name}`, 'EUW1', 0);
       expect((await c.call('POST', `/tournaments/${id}/registration`)).status).toBe(200);
     }

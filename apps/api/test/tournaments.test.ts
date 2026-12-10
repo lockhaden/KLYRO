@@ -24,10 +24,10 @@ describe.skipIf(!dbUrl)('tournaments (database)', () => {
 
   let counter = 0;
 
-  /** A verified, signed-in player with a Riot ID on EUW1 (or none). */
+  /** A verified, signed-in player with a confirmed Riot ID on EUW1 (or an unconfirmed one, or none). */
   async function player(
     name = `Player${++counter}`,
-    opts: { riot?: boolean; platform?: string; admin?: boolean } = {},
+    opts: { riot?: boolean; confirmed?: boolean; platform?: string; admin?: boolean } = {},
   ) {
     const user = await seedUser(h.prisma, name, opts.admin ? ['PLAYER', 'ADMIN'] : ['PLAYER']);
     const c = new Client(h.baseUrl).useSession(user.token);
@@ -38,8 +38,16 @@ describe.skipIf(!dbUrl)('tournaments (database)', () => {
         platform: opts.platform ?? 'EUW1',
       });
       expect(res.status).toBe(200);
+      if (opts.confirmed !== false) await confirmRiotId(user.id);
     }
     return { c, id: user.id, name };
+  }
+
+  async function confirmRiotId(userId: string) {
+    await h.prisma.riotAccount.update({
+      where: { userId },
+      data: { verifiedAt: new Date(), verificationMethod: 'ADMIN' },
+    });
   }
 
   const admin = () => player('Admin', { admin: true });
@@ -107,15 +115,12 @@ describe.skipIf(!dbUrl)('tournaments (database)', () => {
 
   it('shows a Riot ID as confirmed once the player confirms it after registering', async () => {
     const { c: a } = await admin();
-    const id = await create(a);
+    const id = await create(a, { ...top4, requireConfirmedRiotId: false });
     await a.call('POST', `/tournaments/${id}/publish`);
-    const p = await player('Later');
+    const p = await player('Later', { confirmed: false });
     await p.c.call('POST', `/tournaments/${id}/registration`);
     expect((await view(a, id)).entrants[0]!.riotVerified).toBe(false);
-    await h.prisma.riotAccount.update({
-      where: { userId: p.id },
-      data: { verifiedAt: new Date() },
-    });
+    await confirmRiotId(p.id);
     expect((await view(a, id)).entrants[0]!.riotVerified).toBe(true);
   });
 
@@ -173,6 +178,13 @@ describe.skipIf(!dbUrl)('tournaments (database)', () => {
     const { c: na } = await player('Yankee', { platform: 'NA1' });
     expect((await na.call('POST', `/tournaments/${id}/registration`)).status).toBe(409);
 
+    // Events require a confirmed Riot ID unless the admin turns that off.
+    const { c: unconfirmed } = await player('Unsure', { confirmed: false });
+    res = await unconfirmed.call('POST', `/tournaments/${id}/registration`);
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe('Confirm your Riot ID on your profile to register.');
+    expect((await view(a, id)).requireConfirmedRiotId).toBe(true);
+
     const { c: one } = await player('One');
     const { c: two } = await player('Two');
     const { c: three } = await player('Three');
@@ -193,6 +205,18 @@ describe.skipIf(!dbUrl)('tournaments (database)', () => {
 
     expect((await two.call('DELETE', `/tournaments/${id}/registration`)).status).toBe(200);
     expect((await three.call('POST', `/tournaments/${id}/registration`)).status).toBe(200);
+
+    // With the requirement off, an unconfirmed Riot ID can register.
+    expect(
+      (
+        await a.call('PATCH', `/tournaments/${id}`, {
+          requireConfirmedRiotId: false,
+          maxPlayers: 3,
+        })
+      ).status,
+    ).toBe(200);
+    expect((await unconfirmed.call('POST', `/tournaments/${id}/registration`)).status).toBe(200);
+    expect((await view(a, id)).requireConfirmedRiotId).toBe(false);
   });
 
   it('runs a Top 4 cut from check-in to final standings, with an audit trail', async () => {
