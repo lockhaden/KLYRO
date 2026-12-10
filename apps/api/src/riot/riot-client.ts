@@ -207,6 +207,9 @@ export const MATCH_REGION: Record<RiotPlatform, 'americas' | 'asia' | 'europe' |
 interface RawTftMatch {
   metadata: { match_id: string };
   info: {
+    /** When the game was created (ms). */
+    gameCreation?: number;
+    /** When the game ended (ms), despite the name: about gameCreation + game_length. */
     game_datetime?: number;
     tft_game_type?: string;
     participants: Array<{ puuid: string; placement: number }>;
@@ -287,7 +290,7 @@ export class HttpRiotClient implements RiotClient {
       raw,
       summary: {
         matchId: raw.metadata.match_id,
-        startedAt: raw.info.game_datetime ?? 0,
+        startedAt: raw.info.gameCreation ?? raw.info.game_datetime ?? 0,
         gameType: raw.info.tft_game_type ?? null,
         participants: raw.info.participants.map((p) => ({
           puuid: p.puuid,
