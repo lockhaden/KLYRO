@@ -12,6 +12,7 @@ import { PRISMA } from '../prisma/prisma.module';
 import {
   EMAIL_VERIFICATION_TTL_MS,
   PASSWORD_RESET_TTL_MS,
+  VERIFICATION_RESEND_COOLDOWN_MS,
   burnPasswordCheck,
   hashPassword,
   hashToken,
@@ -88,6 +89,24 @@ export class AuthService {
       return null;
     }
     return (await verifyPassword(user.passwordHash, password)) ? user : null;
+  }
+
+  /**
+   * Called when an unverified account signs in with the right password. Sends
+   * a fresh verification link unless one went out in the last minute, so
+   * repeated attempts don't flood the inbox. Only someone who knows the
+   * password gets here, so this can't be used to find out who has an account.
+   */
+  async remindToVerify(user: User): Promise<void> {
+    const recent = await this.prisma.emailVerificationToken.findFirst({
+      where: {
+        userId: user.id,
+        email: user.email,
+        usedAt: null,
+        createdAt: { gt: new Date(Date.now() - VERIFICATION_RESEND_COOLDOWN_MS) },
+      },
+    });
+    if (!recent) await this.sendVerification(user);
   }
 
   async resendVerification(user: User): Promise<void> {

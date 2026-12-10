@@ -27,6 +27,8 @@ describe.skipIf(!dbUrl)('Riot ID icon check (database)', () => {
       acceptTerms: true,
     });
     await flush();
+    // Sign-in needs a verified email; the accounts tests cover the link itself.
+    await h.prisma.user.update({ where: { email }, data: { emailVerifiedAt: new Date() } });
     const res = await c.call('POST', '/auth/login', { email, password: PASSWORD });
     expect(res.status).toBe(200);
     return c;
@@ -172,7 +174,15 @@ describe.skipIf(!dbUrl)('Riot ID icon check without an API key (database)', () =
       password: PASSWORD,
       acceptTerms: true,
     });
-    await c.call('POST', '/auth/login', { email: 'ana@example.com', password: PASSWORD });
+    await h.prisma.user.update({
+      where: { email: 'ana@example.com' },
+      data: { emailVerifiedAt: new Date() },
+    });
+    const login = await c.call('POST', '/auth/login', {
+      email: 'ana@example.com',
+      password: PASSWORD,
+    });
+    expect(login.status).toBe(200);
     await c.call('PUT', '/me/riot-account', { gameName: 'Ana', tagLine: 'EUW', platform: 'EUW1' });
     const res = await c.call('POST', '/me/riot-account/check');
     expect(res.status).toBe(503);

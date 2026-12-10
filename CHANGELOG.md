@@ -4,6 +4,10 @@ Versions follow [semantic versioning](https://semver.org). Alpha releases can ch
 
 ## [Unreleased]
 
+### Changed
+
+- Signing in needs a confirmed email. An unconfirmed account gets a "confirm your email" message and a fresh link (at most one a minute) instead of a session. Sessions that started before this change keep working, and the profile still offers to resend the link.
+
 ### Fixed
 
 - `pnpm dev` starts the API and worker on Windows. Before, only the web app came up there.
