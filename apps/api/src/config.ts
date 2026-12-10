@@ -1,3 +1,5 @@
+import { DEFAULT_RIOT_RATE_LIMITS, type RateLimit, parseRateLimits } from './riot/riot-client';
+
 /** Runtime settings, read once from the environment. */
 export interface AppConfig {
   databaseUrl: string;
@@ -23,6 +25,8 @@ export interface AppConfig {
   riotResultImport: boolean;
   /** How often live lobbies are checked with Riot; 0 turns the automatic check off. */
   resultImportIntervalMs: number;
+  /** Caps of the Riot app key (the limiter stays a little under them). */
+  riotRateLimits: RateLimit[];
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -50,5 +54,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     riotApiKey: env.RIOT_API_KEY || null,
     riotResultImport: env.RIOT_RESULT_IMPORT !== 'off',
     resultImportIntervalMs: Number(env.RESULT_IMPORT_INTERVAL_SECONDS ?? 120) * 1000,
+    riotRateLimits: parseRateLimits(env.RIOT_APP_RATE_LIMITS) ?? DEFAULT_RIOT_RATE_LIMITS,
   };
 }

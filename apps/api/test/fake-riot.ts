@@ -3,6 +3,7 @@ import {
   type RiotAccountInfo,
   type RiotClient,
   type RiotSummonerInfo,
+  type RiotKeyStatus,
   RiotUnavailableError,
   type TftMatchSummary,
 } from '../src/riot/riot-client';
@@ -16,6 +17,11 @@ export class FakeRiotClient implements RiotClient {
   private matches: TftMatchSummary[] = [];
   /** Riot calls made, for checking how much each import costs. */
   calls = 0;
+  status: RiotKeyStatus = { state: null, at: null };
+
+  keyStatus(): RiotKeyStatus {
+    return this.status;
+  }
 
   clear(): void {
     this.accounts.clear();
@@ -24,6 +30,7 @@ export class FakeRiotClient implements RiotClient {
     this.calls = 0;
     this.enabled = true;
     this.down = false;
+    this.status = { state: null, at: null };
   }
 
   /** Adds a Riot account with a TFT profile on one platform. */

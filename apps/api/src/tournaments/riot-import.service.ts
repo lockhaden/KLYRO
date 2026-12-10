@@ -75,9 +75,13 @@ export class RiotResultImporter implements OnModuleInit, OnModuleDestroy {
     if (this.timer) clearInterval(this.timer);
   }
 
-  /** Tries every lobby still waiting for results in live tournaments. */
+  /**
+   * Tries every lobby still waiting for results in live tournaments. Stops
+   * while Riot rejects the key: a new key needs a restart, and a working
+   * "Fetch from Riot" click clears the state.
+   */
   async sweep(minAgeMs = AUTO_IMPORT_MIN_AGE_MS): Promise<void> {
-    if (!this.enabled || this.sweeping) return;
+    if (!this.enabled || this.sweeping || this.riot.keyStatus().state === 'rejected') return;
     this.sweeping = true;
     try {
       const live = await this.prisma.tournament.findMany({

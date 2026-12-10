@@ -6,6 +6,8 @@ Versions follow [semantic versioning](https://semver.org). Alpha releases can ch
 
 ### Changed
 
+- Riot API calls share one rate limiter for the app key: 90% of 20 calls a second and 100 every two minutes by default (`RIOT_APP_RATE_LIMITS`), switching to the caps Riot reports in `X-App-Rate-Limit`. On a 429 every call waits for `Retry-After` and the call is retried up to twice. When Riot rejects the key (401/403), automatic result imports pause until a call works again or the API restarts, and `/organize` shows admins a warning (`GET /v1/admin/riot-status`).
+
 - Signing in needs a confirmed email. An unconfirmed account gets a "confirm your email" message and a fresh link (at most one a minute) instead of a session. Sessions that started before this change keep working, and the profile still offers to resend the link.
 
 - Self-serve organizer sign-up is paused: only admins create and run tournaments for now. The profile no longer offers "Become an organizer", and `POST /v1/me/organizer` answers 403 `organizer_signup_paused`.

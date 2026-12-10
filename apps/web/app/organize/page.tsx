@@ -8,6 +8,7 @@ import type {
   TournamentStatus,
 } from '@tacticians-arena/contracts';
 import { useCallback, useEffect, useState } from 'react';
+import { AdminRiotStatus } from '@/components/admin-riot-status';
 import { FormError } from '@/components/form';
 import { StatusBadge } from '@/components/tournament-ui';
 import { api } from '@/lib/api';
@@ -87,6 +88,7 @@ export default function OrganizePage() {
 
   return (
     <Shell>
+      <AdminRiotStatus />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label="Live" value={count('LIVE')} tone="text-primary" />
         <Tile label="Check-in open" value={count('CHECK_IN')} tone="text-warning" />
