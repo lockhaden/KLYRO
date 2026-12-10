@@ -17,6 +17,8 @@ export class FakeRiotClient implements RiotClient {
   private matches: TftMatchSummary[] = [];
   /** Riot calls made, for checking how much each import costs. */
   calls = 0;
+  /** account-v1 lookups made. */
+  accountCalls = 0;
   status: RiotKeyStatus = { state: null, at: null };
 
   keyStatus(): RiotKeyStatus {
@@ -28,6 +30,7 @@ export class FakeRiotClient implements RiotClient {
     this.summoners.clear();
     this.matches = [];
     this.calls = 0;
+    this.accountCalls = 0;
     this.enabled = true;
     this.down = false;
     this.status = { state: null, at: null };
@@ -51,6 +54,7 @@ export class FakeRiotClient implements RiotClient {
 
   async accountByRiotId(gameName: string, tagLine: string) {
     if (this.down) throw new RiotUnavailableError('down');
+    this.accountCalls += 1;
     return this.accounts.get(`${gameName}#${tagLine}`.toLowerCase()) ?? null;
   }
 

@@ -112,6 +112,9 @@ function entrantsOf(registrations: Array<{ id: string; seed: number }>): Entrant
 
 @Injectable()
 export class TournamentsService {
+  /** Events started by this process; lets the Riot import sweep skip the database while nothing is live. */
+  startedCount = 0;
+
   constructor(@Inject(PRISMA) private readonly prisma: PrismaClient) {}
 
   // -------------------------------------------------------------------------
@@ -445,6 +448,7 @@ export class TournamentsService {
       }
       await this.audit(tx, admin, id, 'tournament.started', { players: entrants.length });
     });
+    this.startedCount += 1;
   }
 
   async removeRegistration(admin: User, id: string, registrationId: string): Promise<void> {

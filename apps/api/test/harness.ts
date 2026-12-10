@@ -10,6 +10,7 @@ import { RIOT_CLIENT, type RiotClient } from '../src/riot/riot-client';
 import { PICK_INDEX } from '../src/riot/riot-verification.service';
 import { FakeRiotClient } from './fake-riot';
 import { SESSION_COOKIE, hashToken, newToken } from '../src/auth/tokens';
+import { PRISMA } from '../src/prisma/prisma.module';
 
 /**
  * A verified user with a live session, created straight in the database: much
@@ -58,6 +59,8 @@ export async function startApp(
   databaseUrl: string,
   overrides: Partial<AppConfig> = {},
   riot: RiotClient = new FakeRiotClient(),
+  /** The app's own database client, e.g. one that counts queries. */
+  appPrisma?: PrismaClient,
 ): Promise<Harness> {
   const config: AppConfig = {
     ...loadConfig({}),
@@ -70,13 +73,14 @@ export async function startApp(
     cleanupIntervalMs: 0,
     ...overrides,
   };
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule.with(config)] })
+  let builder = Test.createTestingModule({ imports: [AppModule.with(config)] })
     .overrideProvider(RIOT_CLIENT)
     .useValue(riot)
     // Always the first allowed icon, so tests know which one is asked for.
     .overrideProvider(PICK_INDEX)
-    .useValue(() => 0)
-    .compile();
+    .useValue(() => 0);
+  if (appPrisma) builder = builder.overrideProvider(PRISMA).useValue(appPrisma);
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app, config);
   await app.listen(0, '127.0.0.1');

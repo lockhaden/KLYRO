@@ -50,6 +50,8 @@ export class RiotResultImporter implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('RiotResultImport');
   private timer: NodeJS.Timeout | undefined;
   private sweeping = false;
+  /** TournamentsService.startedCount when a sweep last found nothing live. */
+  private idleAt: number | null = null;
 
   constructor(
     @Inject(PRISMA) private readonly prisma: PrismaClient,
@@ -82,12 +84,18 @@ export class RiotResultImporter implements OnModuleInit, OnModuleDestroy {
    */
   async sweep(minAgeMs = AUTO_IMPORT_MIN_AGE_MS): Promise<void> {
     if (!this.enabled || this.sweeping || this.riot.keyStatus().state === 'rejected') return;
+    // Nothing was live last time and no event started since: no query, so a
+    // database that scales to zero can sleep. Only start() makes an event live.
+    // shortcut: assumes one API process; with several, drop this check.
+    if (this.idleAt === this.tournaments.startedCount) return;
     this.sweeping = true;
     try {
+      const startedCount = this.tournaments.startedCount;
       const live = await this.prisma.tournament.findMany({
         where: { status: 'LIVE' },
         include: { games: { orderBy: { sequence: 'desc' }, take: 1, include: { results: true } } },
       });
+      this.idleAt = live.length === 0 ? startedCount : null;
       for (const t of live) {
         const game = t.games[0];
         if (!game || Date.now() - game.createdAt.getTime() < minAgeMs) continue;
