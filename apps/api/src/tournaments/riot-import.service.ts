@@ -36,9 +36,10 @@ export const AUTO_IMPORT_MIN_AGE_MS = 10 * 60_000;
  * players and are skipped; lobby players missing from the match are no-shows.
  * Raw match payloads are stored in riot_tft_matches, apart from results.
  *
- * Whether Riot lists custom TFT lobbies in match history is not confirmed
- * (docs/plan.md, "Risk"), so manual entry always works, and an automatic
- * import never replaces a result that is already in.
+ * Community events are played as Normal games: the lobby leader invites the
+ * other players and queues, so the game is in every player's match history
+ * and its record lists all eight placements. Manual entry always works, and
+ * an automatic import never replaces a result that is already in.
  */
 @Injectable()
 export class RiotResultImporter implements OnModuleInit, OnModuleDestroy {

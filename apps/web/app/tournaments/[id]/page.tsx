@@ -528,6 +528,9 @@ function LobbyCard({
         />
       ) : (
         <>
+          {!lobby.result && mine && lobby.entrants.includes(mine) && (
+            <LeaderNote lobby={lobby} names={names} mine={mine} />
+          )}
           <ol className="flex flex-col divide-y divide-border text-sm">
             {rows.map((id) => {
               const placed = lobby.result?.placements.find((p) => p.entrantId === id);
@@ -540,6 +543,11 @@ function LobbyCard({
                   <span>
                     <span className="font-medium">{names.get(id)?.username ?? 'Unknown'}</span>{' '}
                     <span className="text-muted">{names.get(id)?.riotId}</span>
+                    {id === lobby.leaderId && (
+                      <span className="ml-2 rounded bg-primary/15 px-1.5 py-0.5 text-xs text-primary">
+                        Lobby leader
+                      </span>
+                    )}
                   </span>
                   {lobby.result && (
                     <span className="text-right">
@@ -704,4 +712,37 @@ function describe(data: unknown): string {
   if (typeof d.username === 'string') return ` · ${d.username}`;
   if (typeof d.players === 'number') return ` · ${d.players} players`;
   return '';
+}
+
+/** Tells a player in this lobby who sets up the Normal game. */
+function LeaderNote({
+  lobby,
+  names,
+  mine,
+}: {
+  lobby: LobbyView;
+  names: Map<string, TournamentEntrant>;
+  mine: string;
+}) {
+  const leader = names.get(lobby.leaderId);
+  if (lobby.leaderId === mine) {
+    const others = lobby.entrants.filter((e) => e !== mine).map((e) => names.get(e)?.riotId);
+    return (
+      <div className="rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">
+        <p className="font-medium">You are the lobby leader.</p>
+        <p className="text-muted">
+          Open a Normal TFT lobby, invite everyone below and start the game when all are in. The
+          result is read from your match history afterwards.
+        </p>
+        <p className="mt-1 select-all text-xs">{others.join(', ')}</p>
+      </div>
+    );
+  }
+  return (
+    <p className="rounded-md border border-border p-3 text-sm text-muted">
+      Wait for an invite from the lobby leader,{' '}
+      <span className="text-foreground">{leader?.username}</span> ({leader?.riotId}), to a Normal
+      TFT game.
+    </p>
+  );
 }

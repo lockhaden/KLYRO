@@ -24,7 +24,7 @@ There is no existing code. The Tacticians Arena community runs TFT Solo and Doub
 
 Riot exposes LoL custom-game history only through RSO-enabled clients, and does not document whether custom TFT lobbies appear in TFT-Match-V1 for an API key. A short spike with a development key and one real custom lobby must confirm ingestion before features depend on it. Manual entry ships first either way.
 
-Status, 10 Dec 2026: result import from TFT-Match-V1 is built behind `RIOT_RESULT_IMPORT` (automatic check of live lobbies plus a "Fetch from Riot" button), with manual entry as the fallback. It still needs that one real custom lobby to confirm Riot lists custom games.
+Status, 10 Dec 2026: community TFT events are played as Normal games, not custom lobbies. Each lobby's best-seeded player is its lobby leader, invites the others and starts the game, so it appears in every player's TFT-Match-V1 history. Result import is built behind `RIOT_RESULT_IMPORT` (automatic check of live lobbies plus a "Fetch from Riot" button), with manual entry as the fallback.
 
 ## Phases
 

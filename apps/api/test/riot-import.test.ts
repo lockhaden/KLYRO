@@ -55,6 +55,12 @@ describe.skipIf(!dbUrl)('importing lobby results from Riot (database)', () => {
     const { a, id } = await liveEvent();
     let t = await view(a, id);
     expect(t.riotImport).toBe(true);
+    // Each lobby is hosted by its best-seeded player.
+    for (const l of t.games[0]!.lobbies) {
+      const seeds = l.entrants.map((e) => t.entrants.find((x) => x.id === e)!.seed);
+      const leader = t.entrants.find((x) => x.id === l.leaderId)!;
+      expect(leader.seed).toBe(Math.min(...seeds));
+    }
     const lobby = t.games[0]!.lobbies[0]!;
     const puuids = puuidsOf(t, lobby.entrants);
     const absent = puuids.at(-1)!;
@@ -70,7 +76,7 @@ describe.skipIf(!dbUrl)('importing lobby results from Riot (database)', () => {
     h.riot.addMatch({
       matchId: 'EUW1_lobby',
       startedAt: Date.now() + 60_000,
-      gameType: 'custom',
+      gameType: 'standard',
       participants: [
         { puuid: 'puuid-filler', placement: 1 },
         ...played.map((puuid, i) => ({ puuid, placement: played.length + 1 - i })),
@@ -119,7 +125,7 @@ describe.skipIf(!dbUrl)('importing lobby results from Riot (database)', () => {
       h.riot.addMatch({
         matchId: `EUW1_auto${n}`,
         startedAt: Date.now() + 60_000,
-        gameType: 'custom',
+        gameType: 'standard',
         participants: puuids.map((puuid, i) => ({ puuid, placement: puuids.length - i })),
       });
     }

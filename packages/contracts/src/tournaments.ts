@@ -175,6 +175,11 @@ export type TournamentEntrant = z.infer<typeof tournamentEntrantSchema>;
 export const lobbyViewSchema = z.object({
   index: z.number(),
   entrants: z.array(z.string()),
+  /**
+   * The player who creates the Normal game lobby and invites the others: the
+   * best-seeded player in the lobby.
+   */
+  leaderId: z.string(),
   result: z
     .object({
       placements: z.array(

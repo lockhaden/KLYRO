@@ -101,7 +101,10 @@ function CurrentGame({
         (l) =>
           `${game.isFinal ? 'Final lobby' : `Lobby ${l.index + 1}`}\n` +
           l.entrants
-            .map((e) => `- ${names.get(e)?.username ?? '?'} (${names.get(e)?.riotId ?? '?'})`)
+            .map(
+              (e) =>
+                `- ${names.get(e)?.username ?? '?'} (${names.get(e)?.riotId ?? '?'})${e === l.leaderId ? ' - lobby leader, sends the invites' : ''}`,
+            )
             .join('\n'),
       )
       .join('\n\n');
@@ -132,8 +135,9 @@ function CurrentGame({
           </div>
         </div>
         <p className="text-sm text-muted">
-          Enter the in-game placement Riot shows for each player, 1st to 8th. Filler players are
-          skipped, so gaps are fine. Players who did not play are no-shows and count as last.{' '}
+          Each lobby leader invites their lobby to a Normal TFT game. Enter the in-game placement
+          Riot shows for each player, 1st to 8th. Filler players are skipped, so gaps are fine.
+          Players who did not play are no-shows and count as last.{' '}
           {game.isFinal
             ? 'This is the final lobby: its results decide the winner.'
             : 'When every lobby is in, the next lobbies appear here on their own.'}
@@ -202,6 +206,10 @@ function LobbyEntry({
 
   return (
     <Panel title={title}>
+      <p className="text-sm text-muted">
+        Lobby leader: <span className="text-foreground">{names.get(lobby.leaderId)?.username}</span>{' '}
+        ({names.get(lobby.leaderId)?.riotId})
+      </p>
       {t.riotImport && !lobby.result && (
         <RiotImportButton t={t} game={game} lobbyIndex={lobby.index} onImported={reload} />
       )}

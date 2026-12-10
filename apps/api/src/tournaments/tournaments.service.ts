@@ -95,6 +95,13 @@ export type ResultOrigin =
       /** Leave an existing result alone. */ onlyIfEmpty: boolean;
     };
 
+/** The best-seeded player of a lobby hosts it. */
+export function lobbyLeader(entrants: string[], seeds: Map<string, number>): string {
+  return entrants.reduce((best, e) =>
+    (seeds.get(e) ?? Infinity) < (seeds.get(best) ?? Infinity) ? e : best,
+  );
+}
+
 function configOf(t: { config: unknown }): TournamentConfig {
   return tournamentConfigSchema.parse(t.config);
 }
@@ -195,6 +202,7 @@ export class TournamentsService {
         playing: r.playing,
       })),
       games: t.games.map((g, i) => {
+        const seeds = new Map(t.registrations.map((r) => [r.id, r.seed]));
         const stored = games[i] as StoredGame;
         return {
           sequence: g.sequence,
@@ -209,6 +217,7 @@ export class TournamentsService {
             return {
               index: lobby.index,
               entrants: lobby.entrants,
+              leaderId: lobbyLeader(lobby.entrants, seeds),
               result: row
                 ? {
                     placements,
