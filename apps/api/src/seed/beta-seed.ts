@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { EVENT_TIME_ZONE, utcToZonedTime, zonedTimeToUtc } from '@tacticians-arena/contracts';
 import type { PrismaClient } from '@tacticians-arena/db';
 import { hashPassword } from '../auth/tokens';
 
@@ -64,7 +65,13 @@ export async function seedBeta(
         config: { format: 'TOP4_CUT', assignment: 'snake' },
         status: 'REGISTRATION',
         platform: 'EUW1',
-        startsAt: new Date(Date.now() + 24 * 3_600_000),
+        // Tomorrow at 19:00 Sofia time, the community's usual start.
+        startsAt: new Date(
+          zonedTimeToUtc(
+            `${utcToZonedTime(new Date(Date.now() + 24 * 3_600_000).toISOString(), EVENT_TIME_ZONE).slice(0, 10)}T19:00`,
+            EVENT_TIME_ZONE,
+          )!,
+        ),
         maxPlayers: 64,
         seed: randomInt(0, 2 ** 31 - 1),
         createdById: admin.id,

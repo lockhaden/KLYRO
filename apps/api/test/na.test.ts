@@ -149,6 +149,33 @@ describe.skipIf(!dbUrl)('NA1 events (database)', () => {
     );
     expect((await euPlayer.call('POST', `/tournaments/${na}/registration`)).status).toBe(409);
     await ok(naPlayer.call('POST', `/tournaments/${na}/registration`));
+    // 8 pm Eastern, stored and served in UTC.
+    expect((await view(naPlayer, na)).startsAt).toBe('2026-12-13T01:00:00.000Z');
+  });
+
+  it('keeps the time zone the start was entered in, Sofia by default', async () => {
+    const a = await admin();
+    const sofia = await event(a, 'EUW1');
+    expect((await view(a, sofia)).timeZone).toBe('Europe/Sofia');
+    const base = { name: 'NA Night', platform: 'NA1', maxPlayers: 64, config: top4 };
+    const { id } = await ok(
+      a.call('POST', '/tournaments', {
+        ...base,
+        startsAt: '2027-01-17T01:00:00.000Z',
+        timeZone: 'America/New_York',
+      }),
+    );
+    const t = await view(a, id);
+    expect([t.startsAt, t.timeZone]).toEqual(['2027-01-17T01:00:00.000Z', 'America/New_York']);
+    await ok(a.call('PATCH', `/tournaments/${id}`, { timeZone: 'Europe/Sofia' }));
+    expect((await view(a, id)).timeZone).toBe('Europe/Sofia');
+    const bad = await a.call('POST', '/tournaments', {
+      ...base,
+      startsAt: '2027-01-17T01:00:00.000Z',
+      timeZone: 'Mars/Olympus',
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.body.fieldErrors.timeZone).toEqual(['Pick a time zone.']);
   });
 
   it('does not take an EUW match for an NA1 lobby', async () => {

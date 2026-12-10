@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { riotPlatformSchema } from './accounts.js';
 import { DEFAULT_POINTS_TABLE, TFT_LOBBY_SEATS } from './constants.js';
+import { isTimeZone } from './time.js';
 
 export { DEFAULT_POINTS_TABLE, TFT_LOBBY_SEATS } from './constants.js';
 
@@ -107,6 +108,12 @@ export const createTournamentRequestSchema = z.object({
   description: z.string().trim().max(2000).nullable().optional(),
   platform: riotPlatformSchema,
   startsAt: z.iso.datetime({ offset: true, message: 'Pick a start date and time.' }),
+  /**
+   * The zone the start time was entered in (an IANA name such as
+   * "Europe/Sofia"), so the edit form can show it the same way. Europe/Sofia
+   * when left out. startsAt itself is always an exact instant.
+   */
+  timeZone: z.string().trim().max(64).refine(isTimeZone, 'Pick a time zone.').optional(),
   maxPlayers: z
     .number({ message: 'Enter a number of players.' })
     .int()
@@ -147,6 +154,8 @@ export const tournamentSummarySchema = z.object({
   status: tournamentStatusSchema,
   platform: riotPlatformSchema,
   startsAt: z.string(),
+  /** The organizer's time zone for the start, e.g. "Europe/Sofia". */
+  timeZone: z.string(),
   maxPlayers: z.number(),
   registeredCount: z.number(),
   checkedInCount: z.number(),

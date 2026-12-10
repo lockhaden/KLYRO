@@ -332,6 +332,7 @@ export class TournamentsService {
           config: json(input.config),
           platform: input.platform,
           startsAt: new Date(input.startsAt),
+          ...(input.timeZone !== undefined && { timeZone: input.timeZone }),
           maxPlayers: input.maxPlayers,
           requireConfirmedRiotId: input.requireConfirmedRiotId ?? true,
           seed: randomInt(0, 2 ** 31 - 1),
@@ -366,6 +367,7 @@ export class TournamentsService {
           ...(input.description !== undefined && { description: input.description || null }),
           ...(input.platform !== undefined && { platform: input.platform }),
           ...(input.startsAt !== undefined && { startsAt: new Date(input.startsAt) }),
+          ...(input.timeZone !== undefined && { timeZone: input.timeZone }),
           ...(input.maxPlayers !== undefined && { maxPlayers: input.maxPlayers }),
           ...(input.requireConfirmedRiotId !== undefined && {
             requireConfirmedRiotId: input.requireConfirmedRiotId,
@@ -786,6 +788,7 @@ export class TournamentsService {
       status: TournamentStatus;
       platform: string;
       startsAt: Date;
+      timeZone: string;
       maxPlayers: number;
     },
     registeredCount: number,
@@ -799,6 +802,7 @@ export class TournamentsService {
       status: t.status,
       platform: t.platform as RiotPlatform,
       startsAt: t.startsAt.toISOString(),
+      timeZone: t.timeZone,
       maxPlayers: t.maxPlayers,
       registeredCount,
       checkedInCount,

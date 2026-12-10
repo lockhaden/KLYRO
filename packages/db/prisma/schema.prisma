@@ -234,6 +234,8 @@ model Tournament {
   /// Riot server the event is played on, for example EUW1.
   platform               String
   startsAt               DateTime         @map("starts_at")
+  /// IANA zone the organizer entered the start time in; startsAt is UTC.
+  timeZone               String           @default("Europe/Sofia") @map("time_zone")
   maxPlayers             Int              @map("max_players")
   /// Only players whose Riot ID is confirmed can register.
   requireConfirmedRiotId Boolean          @default(true) @map("require_confirmed_riot_id")

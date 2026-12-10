@@ -54,6 +54,16 @@ describe('HttpRiotClient', () => {
       'https://americas.api.riotgames.com/tft/match/v1/matches/NA1_5000000001',
     ]);
     expect(match?.summary.matchId).toBe('NA1_5000000001');
+    expect(match?.summary.startedAt).toBe(1765400000000); // No gameCreation: falls back to game_datetime.
+  });
+
+  it('takes the start from gameCreation, not game_datetime (the end)', async () => {
+    mockFetch(200, {
+      metadata: { match_id: 'EUW1_1' },
+      info: { gameCreation: 1765400000000, game_datetime: 1765402000000, participants: [] },
+    });
+    const match = await new HttpRiotClient('k').tftMatch('EUW1_1', 'EUW1');
+    expect(match?.summary.startedAt).toBe(1765400000000);
   });
 
   it('reads the TFT profile icon from the platform host', async () => {
