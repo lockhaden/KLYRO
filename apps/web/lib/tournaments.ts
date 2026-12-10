@@ -80,11 +80,18 @@ export function formatSummary(config: TournamentConfig): string {
   return `Points per placement ${config.pointsByPlacement.join(' / ')}. ${stages.charAt(0).toUpperCase()}${stages.slice(1)}.`;
 }
 
+// Components that mount together (header and page) share one GET /me.
+let meLoading: Promise<MeResponse | null> | null = null;
+
 /** The signed-in user, or null for visitors. `undefined` while loading. */
 export function useMe(): MeResponse | null | undefined {
   const [me, setMe] = useState<MeResponse | null | undefined>(undefined);
   useEffect(() => {
-    void api<MeResponse>('GET', '/me').then((res) => setMe(res.ok ? res.data : null));
+    // Shared only while in flight, so a later mount (after signing in or out) asks again.
+    meLoading ??= api<MeResponse>('GET', '/me')
+      .then((res) => (res.ok ? res.data : null))
+      .finally(() => setTimeout(() => (meLoading = null), 0));
+    void meLoading.then(setMe);
   }, []);
   return me;
 }
