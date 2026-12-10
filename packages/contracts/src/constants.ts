@@ -33,3 +33,5 @@ export const DEFAULT_POINTS_TABLE: readonly number[] = [8, 7, 6, 5, 4, 3, 2, 1];
 export function profileIconUrl(iconId: number, ddragonVersion: string): string {
   return `https://ddragon.leagueoflegends.com/cdn/${ddragonVersion}/img/profileicon/${iconId}.png`;
 }
+
+export * from './time.js';

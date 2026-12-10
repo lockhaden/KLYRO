@@ -5,6 +5,7 @@ import {
   type TournamentDetail,
   auditLogResponseSchema,
   tournamentDetailSchema,
+  utcToZonedTime,
 } from '@tacticians-arena/contracts';
 import { BETA_SEED_PASSWORD, seedBeta } from '../src/seed/beta-seed';
 import { Client, seedUser, startApp, type Harness } from './harness';
@@ -262,6 +263,7 @@ describe.skipIf(!dbUrl)('pnpm seed:beta (database)', () => {
       (await c.call('GET', `/tournaments/${first.tournamentId}`)).body,
     );
     expect(t.status).toBe('REGISTRATION');
+    expect(utcToZonedTime(t.startsAt, 'Europe/Sofia').slice(11)).toBe('19:00');
     expect(t.entrants).toHaveLength(12);
     expect(t.entrants.every((e) => e.riotVerified)).toBe(true);
     expect(t.viewer.registration).not.toBeNull();

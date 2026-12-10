@@ -149,6 +149,8 @@ describe.skipIf(!dbUrl)('NA1 events (database)', () => {
     );
     expect((await euPlayer.call('POST', `/tournaments/${na}/registration`)).status).toBe(409);
     await ok(naPlayer.call('POST', `/tournaments/${na}/registration`));
+    // 8 pm Eastern, stored and served in UTC.
+    expect((await view(naPlayer, na)).startsAt).toBe('2026-12-13T01:00:00.000Z');
   });
 
   it('does not take an EUW match for an NA1 lobby', async () => {
