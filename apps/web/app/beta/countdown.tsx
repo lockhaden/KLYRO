@@ -37,3 +37,22 @@ export function Countdown({ target }: { target: string }) {
     </div>
   );
 }
+
+/** The beta start in the visitor's own time zone, with the zone named. The server renders `fallback`. */
+export function LocalTime({ iso, fallback }: { iso: string; fallback: string }) {
+  const [text, setText] = useState(fallback);
+  useEffect(() => {
+    setText(
+      new Date(iso).toLocaleString(undefined, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZoneName: 'short',
+      }),
+    );
+  }, [iso]);
+  return <>{text}</>;
+}

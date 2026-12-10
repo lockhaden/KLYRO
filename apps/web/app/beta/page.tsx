@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LogoMark } from '@/components/brand';
-import { Countdown } from './countdown';
+import { Countdown, LocalTime } from './countdown';
 
 export const metadata: Metadata = {
   title: 'Closed beta · Tacticians Arena',
@@ -8,7 +8,8 @@ export const metadata: Metadata = {
 };
 
 // Edit launch details and links here. A link left as null shows as "coming soon".
-const BETA_NIGHT = '2027-01-16T19:00:00+02:00'; // Sofia time
+// 19:00 in Sofia (EET, UTC+2 in January); shown to each visitor in their own time zone.
+const BETA_NIGHT = '2027-01-16T19:00:00+02:00';
 const BACKUP_DAY = 'Sunday 17 January';
 const SEATS = 32;
 
@@ -73,7 +74,7 @@ export default function BetaPage() {
 
           <div className="flex flex-col items-center gap-4">
             <p className="font-display text-sm font-semibold tracking-[0.2em] uppercase">
-              Saturday 16 January 2027 · 19:00 Sofia time
+              <LocalTime iso={BETA_NIGHT} fallback="Saturday 16 January 2027, 19:00 Sofia time" />
             </p>
             <Countdown target={night.toISOString()} />
           </div>

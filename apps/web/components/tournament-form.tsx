@@ -14,7 +14,7 @@ import {
   type TournamentDetail,
 } from '@tacticians-arena/contracts';
 import { EngineError, planTop4Cut } from '@tacticians-arena/engine';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Button, FormError } from '@/components/form';
 import { api } from '@/lib/api';
 import { ordinal } from '@/lib/tournaments';
@@ -61,7 +61,10 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
   const config = existing?.config;
   const [name, setName] = useState(existing?.name ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
-  const [platform, setPlatform] = useState<RiotPlatform>(existing?.platform ?? 'EUW1');
+  // Read after mount: the server does not know the viewer's time zone.
+  const [zone, setZone] = useState('');
+  useEffect(() => setZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
+  const [platform, setPlatform] = useState<RiotPlatform | ''>(existing?.platform ?? '');
   const [startsAt, setStartsAt] = useState(toLocalInput(existing?.startsAt ?? defaultStart()));
   const [maxPlayers, setMaxPlayers] = useState(String(existing?.maxPlayers ?? 64));
   const [requireConfirmed, setRequireConfirmed] = useState(
@@ -102,11 +105,20 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!platform) {
+      setError({
+        statusCode: 400,
+        code: 'validation_failed',
+        message: 'Pick a server.',
+        fieldErrors: { platform: ['Pick a server.'] },
+      });
+      return;
+    }
     const start = new Date(startsAt);
     const body: CreateTournamentRequest = {
       name,
       description: description.trim() ? description : null,
-      platform,
+      platform: platform as RiotPlatform, // checked just above
       startsAt: Number.isNaN(start.getTime()) ? '' : start.toISOString(),
       maxPlayers: Number(maxPlayers),
       requireConfirmedRiotId: requireConfirmed,
@@ -158,7 +170,11 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
           />
         </Labeled>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Labeled label="Starts" errors={errors('startsAt')}>
+          <Labeled
+            label="Starts"
+            hint={`Your local time${zone ? ` (${zone})` : ''}`}
+            errors={errors('startsAt')}
+          >
             <input
               type="datetime-local"
               className={inputClass}
@@ -172,6 +188,9 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
               value={platform}
               onChange={(e) => setPlatform(e.target.value as RiotPlatform)}
             >
+              <option value="" disabled>
+                Pick a server
+              </option>
               {RIOT_PLATFORMS.map((p) => (
                 <option key={p}>{p}</option>
               ))}

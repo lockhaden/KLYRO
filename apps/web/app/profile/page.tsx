@@ -208,15 +208,21 @@ function RiotAccountForm({ me, onSaved }: { me: MeResponse; onSaved: (me: MeResp
           <span className="label">Server</span>
           <select
             name="platform"
-            defaultValue={riot?.platform ?? 'EUW1'}
+            defaultValue={riot?.platform ?? ''}
             className="border border-border bg-background/70 px-3 py-2.5 text-base outline-none focus:border-primary"
           >
+            <option value="" disabled>
+              Pick a server
+            </option>
             {RIOT_PLATFORMS.map((p) => (
               <option key={p} value={p}>
                 {p}
               </option>
             ))}
           </select>
+          {status.error?.fieldErrors?.platform && (
+            <span className="text-warning">Pick a server.</span>
+          )}
         </label>
         <StatusLine status={status} />
         <div className="flex gap-3">
