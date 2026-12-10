@@ -1,5 +1,6 @@
 import type { RiotPlatform } from '@tacticians-arena/contracts';
 import {
+  MATCH_REGION,
   type RiotAccountInfo,
   type RiotClient,
   type RiotSummonerInfo,
@@ -7,6 +8,12 @@ import {
   RiotUnavailableError,
   type TftMatchSummary,
 } from '../src/riot/riot-client';
+
+/** Like Riot: a match is only served by its own regional cluster (NA1_… by americas). */
+function inRegion(matchId: string, platform: RiotPlatform): boolean {
+  const own = MATCH_REGION[matchId.split('_')[0] as RiotPlatform];
+  return own === undefined || own === MATCH_REGION[platform];
+}
 
 /** An in-memory Riot: accounts by Riot ID, TFT profiles by PUUID and platform. */
 export class FakeRiotClient implements RiotClient {
@@ -69,19 +76,20 @@ export class FakeRiotClient implements RiotClient {
     this.matches.push(match);
   }
 
-  async tftMatchIds(puuid: string, _platform: RiotPlatform, since: number) {
+  async tftMatchIds(puuid: string, platform: RiotPlatform, since: number) {
     if (this.down) throw new RiotUnavailableError('down');
     this.calls += 1;
     return this.matches
+      .filter((m) => inRegion(m.matchId, platform))
       .filter((m) => m.startedAt >= since && m.participants.some((p) => p.puuid === puuid))
       .sort((a, b) => b.startedAt - a.startedAt)
       .map((m) => m.matchId);
   }
 
-  async tftMatch(matchId: string) {
+  async tftMatch(matchId: string, platform: RiotPlatform) {
     if (this.down) throw new RiotUnavailableError('down');
     this.calls += 1;
-    const match = this.matches.find((m) => m.matchId === matchId);
+    const match = this.matches.find((m) => m.matchId === matchId && inRegion(matchId, platform));
     return match ? { summary: match, raw: { fake: true, ...match } } : null;
   }
 }

@@ -35,6 +35,27 @@ describe('HttpRiotClient', () => {
     expect((init?.headers as Record<string, string>)['X-Riot-Token']).toBe('RGAPI-abc');
   });
 
+  it('routes NA1 account and TFT match calls to americas', async () => {
+    const fetch = mockFetch(200, {
+      puuid: 'p',
+      gameName: 'Ana',
+      tagLine: 'NA1',
+      metadata: { match_id: 'NA1_5000000001' },
+      info: { game_datetime: 1765400000000, tft_game_type: 'standard', participants: [] },
+    });
+    const client = new HttpRiotClient('k');
+    await client.accountByRiotId('Ana', 'NA1', 'NA1');
+    // Matches are cut off with Riot's startTime, in seconds.
+    await client.tftMatchIds('p', 'NA1', 1765400000000);
+    const match = await client.tftMatch('NA1_5000000001', 'NA1');
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      'https://americas.api.riotgames.com/riot/account/v1/accounts/by-riot-id/Ana/NA1',
+      'https://americas.api.riotgames.com/tft/match/v1/matches/by-puuid/p/ids?start=0&count=20&startTime=1765400000',
+      'https://americas.api.riotgames.com/tft/match/v1/matches/NA1_5000000001',
+    ]);
+    expect(match?.summary.matchId).toBe('NA1_5000000001');
+  });
+
   it('reads the TFT profile icon from the platform host', async () => {
     const fetch = mockFetch(200, { profileIconId: 7, puuid: 'p' });
     expect(await new HttpRiotClient('k').tftSummonerByPuuid('p', 'NA1')).toEqual({
