@@ -7,15 +7,20 @@ import {
   Inject,
   Param,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
+  type AdminUserListResponse,
   type Invite,
   type InviteListResponse,
   type OkResponse,
   type RiotStatusResponse,
+  adminUserSearchSchema,
   createInviteRequestSchema,
 } from '@tacticians-arena/contracts';
+import type { PrismaClient } from '@tacticians-arena/db';
+import { PRISMA } from '../prisma/prisma.module';
 import { z } from 'zod';
 import { parseBody } from '../common/zod';
 import { Auth, type AuthContext, SessionGuard } from '../auth/session';
@@ -34,7 +39,33 @@ export class AdminController {
     @Inject(RiotVerificationService) private readonly riotChecks: RiotVerificationService,
     @Inject(InvitesService) private readonly invites: InvitesService,
     @Inject(RIOT_CLIENT) private readonly riot: RiotClient,
+    @Inject(PRISMA) private readonly prisma: PrismaClient,
   ) {}
+
+  /** Finds accounts by part of a username or email, e.g. to confirm a Riot ID by hand. */
+  @Get('users')
+  async searchUsers(@Query() query: unknown): Promise<AdminUserListResponse> {
+    const q = parseBody(adminUserSearchSchema, query).q.toLowerCase();
+    const users = await this.prisma.user.findMany({
+      where: { OR: [{ usernameNormalized: { contains: q } }, { email: { contains: q } }] },
+      include: { riotAccount: true },
+      orderBy: { usernameNormalized: 'asc' },
+      take: 20,
+    });
+    return {
+      users: users.map((u) => ({
+        id: u.id,
+        username: u.username,
+        email: u.email,
+        riotAccount: u.riotAccount && {
+          riotId: `${u.riotAccount.gameName}#${u.riotAccount.tagLine}`,
+          platform: u.riotAccount.platform,
+          verified: u.riotAccount.verifiedAt !== null,
+          verificationMethod: u.riotAccount.verificationMethod,
+        },
+      })),
+    };
+  }
 
   /** Whether the Riot key works, for the warning on /organize. */
   @Get('riot-status')
@@ -50,8 +81,11 @@ export class AdminController {
   /** Manual Riot ID confirmation, for when the icon check can't be used. */
   @Post('users/:userId/riot-account/verify')
   @HttpCode(HttpStatus.OK)
-  async verifyRiotAccount(@Param() params: unknown): Promise<OkResponse> {
-    await this.riotChecks.adminConfirm(parseBody(userIdSchema, params).userId);
+  async verifyRiotAccount(
+    @Auth() auth: AuthContext,
+    @Param() params: unknown,
+  ): Promise<OkResponse> {
+    await this.riotChecks.adminConfirm(auth.user, parseBody(userIdSchema, params).userId);
     return { ok: true };
   }
 

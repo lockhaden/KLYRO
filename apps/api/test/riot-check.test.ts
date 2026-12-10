@@ -152,6 +152,46 @@ describe.skipIf(!dbUrl)('Riot ID icon check (database)', () => {
     expect((await admin.call('POST', '/admin/users/not-a-uuid/riot-account/verify')).status).toBe(
       400,
     );
+    const log = await h.prisma.auditLogEntry.findFirstOrThrow({
+      where: { action: 'riot_id.confirmed_by_admin' },
+      include: { actor: true },
+    });
+    expect(log.actor?.username).toBe('Boss');
+    expect(log.tournamentId).toBeNull();
+    expect(log.data).toMatchObject({ userId: me.body.id, username: 'AnaTFT', riotId: 'Ana#EUW' });
+  });
+
+  it('lets admins find accounts by part of a username or email', async () => {
+    const ana = await withRiotId('AnaTFT');
+    await player('Bob_Plays');
+    const admin = await player('Boss');
+    await h.prisma.user.updateMany({
+      where: { usernameNormalized: 'boss' },
+      data: { roles: ['PLAYER', 'ADMIN'] },
+    });
+    const byName = await admin.call('GET', '/admin/users?q=anat');
+    expect(byName.status).toBe(200);
+    expect(byName.body.users).toEqual([
+      {
+        id: (await ana.call('GET', '/me')).body.id,
+        username: 'AnaTFT',
+        email: expect.any(String),
+        riotAccount: {
+          riotId: 'Ana#EUW',
+          platform: 'EUW1',
+          verified: false,
+          verificationMethod: null,
+        },
+      },
+    ]);
+    const byEmail = await admin.call(
+      'GET',
+      `/admin/users?q=${encodeURIComponent(byName.body.users[0].email)}`,
+    );
+    expect(byEmail.body.users.map((u: { username: string }) => u.username)).toEqual(['AnaTFT']);
+    expect((await admin.call('GET', '/admin/users?q=bob')).body.users[0].riotAccount).toBeNull();
+    expect((await admin.call('GET', '/admin/users?q=a')).status).toBe(400);
+    expect((await ana.call('GET', '/admin/users?q=anat')).status).toBe(403);
   });
 });
 

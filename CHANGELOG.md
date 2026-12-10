@@ -15,6 +15,7 @@ Versions follow [semantic versioning](https://semver.org). Alpha releases can ch
 
 ### Added
 
+- Admins can confirm a player's Riot ID by hand on the site: **Organize → Players** finds accounts by part of a username or email (`GET /v1/admin/users?q=`), and unconfirmed Riot IDs in a tournament's player list link there. Manual confirmations are written to the audit log (`riot_id.confirmed_by_admin`).
 - "Report a problem" link in the site footer when `FEEDBACK_URL` is set (served by `GET /v1/config`; only http, https and mailto links are used).
 - Docs for the closed beta: [player guide](docs/player-guide.md) (invite, email, Riot ID icon check, register, check-in, lobby leaders, results) and [event night runbook](docs/beta-runbook.md) for admins (Riot dev key, check-in, match day, manual results, backups).
 - Invite-only sign-up for the closed beta (`SIGNUP_MODE=invite`, the default in `deploy/.env.production.example`; `open` elsewhere). Admins create, list and revoke invite codes on `/organize` (`/v1/admin/invites`): optional custom code, note, number of uses (default 1) and expiry. Sign-up asks for a code when `GET /v1/config` says invite mode is on (a `?invite=CODE` link fills it in); a use is counted in the same transaction that creates the account, and a bad code fails with `invite_required`, `invite_invalid`, `invite_expired` or `invite_used_up` whatever the email. Creating and revoking codes is audit-logged. `arena invite [uses] [note]` prints a new code from the server's command line, so a fresh invite-only server can sign up its first admin.

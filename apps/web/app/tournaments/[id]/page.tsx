@@ -388,7 +388,17 @@ function Players({ t, reload }: { t: TournamentDetail; reload: () => void }) {
                   {e.riotVerified ? (
                     <Pill tone="success">confirmed</Pill>
                   ) : (
-                    manage && <Pill>unconfirmed</Pill>
+                    manage && (
+                      <>
+                        <Pill>unconfirmed</Pill>{' '}
+                        <a
+                          href={`/organize?player=${encodeURIComponent(e.username)}#players`}
+                          className="text-primary"
+                        >
+                          Confirm
+                        </a>
+                      </>
+                    )
                   )}
                 </td>
                 <td className="px-4 py-2">

@@ -12,7 +12,7 @@ For admins running a beta event. Commands assume the server setup in [deploy.md]
 ## The day before
 
 - Create the event (**New tournament**), check format and start time, and **Publish** it. Registration is open from then on.
-- Check the event's **Players** tab for Riot IDs that are not confirmed yet and nudge those players to run the icon check on their profile. Confirming by hand has no button yet: it is `POST /v1/admin/users/<userId>/riot-account/verify`, signed in as an admin. Use it only when the icon check can't work for a player.
+- Check the event's **Players** tab for Riot IDs that are not confirmed yet and nudge those players to run the icon check on their profile. To confirm one by hand, press **Confirm** next to it (or search the player under **Organize → Players**) and **Confirm Riot ID**. Do it only when the icon check can't work for a player and you have checked the Riot ID yourself; it is written to the audit log.
 
 ## Event night
 

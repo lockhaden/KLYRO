@@ -5,7 +5,7 @@ import {
   VERIFICATION_ICON_IDS,
   type RiotPlatform,
 } from '@tacticians-arena/contracts';
-import type { PrismaClient, RiotVerificationMethod } from '@tacticians-arena/db';
+import type { PrismaClient, RiotVerificationMethod, User } from '@tacticians-arena/db';
 import { apiError } from '../common/errors';
 import { PRISMA } from '../prisma/prisma.module';
 import { RIOT_CLIENT, type RiotClient, RiotUnavailableError } from './riot-client';
@@ -111,12 +111,24 @@ export class RiotVerificationService {
   }
 
   /** Manual fallback: an admin has checked the Riot ID by other means. */
-  async adminConfirm(userId: string): Promise<void> {
-    const account = await this.prisma.riotAccount.findUnique({ where: { userId } });
+  async adminConfirm(admin: User, userId: string): Promise<void> {
+    const account = await this.prisma.riotAccount.findUnique({
+      where: { userId },
+      include: { user: { select: { username: true } } },
+    });
     if (!account) {
       throw apiError(HttpStatus.NOT_FOUND, 'no_riot_id', 'That user has no Riot ID.');
     }
-    await this.confirm(account.id, 'ADMIN', account.puuid);
+    await this.confirm(account.id, 'ADMIN', account.puuid, {
+      actorId: admin.id,
+      action: 'riot_id.confirmed_by_admin',
+      data: {
+        userId,
+        username: account.user.username,
+        riotId: `${account.gameName}#${account.tagLine}`,
+        platform: account.platform,
+      },
+    });
   }
 
   /**
@@ -128,8 +140,10 @@ export class RiotVerificationService {
     accountId: string,
     method: RiotVerificationMethod,
     puuid: string | null,
+    audit?: { actorId: string; action: string; data: Record<string, string> },
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      if (audit) await tx.auditLogEntry.create({ data: audit });
       const account = await tx.riotAccount.findUniqueOrThrow({ where: { id: accountId } });
       await tx.riotAccount.updateMany({
         where: {

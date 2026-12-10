@@ -37,3 +37,26 @@ export type Invite = z.infer<typeof inviteSchema>;
 /** Response of GET /v1/admin/invites, newest first. */
 export const inviteListResponseSchema = z.object({ invites: z.array(inviteSchema) });
 export type InviteListResponse = z.infer<typeof inviteListResponseSchema>;
+
+/** Query of GET /v1/admin/users: part of a username or email. */
+export const adminUserSearchSchema = z.object({ q: z.string().trim().min(2).max(100) });
+
+/** An account as admins see it in search, with its Riot ID if it has one. */
+export const adminUserSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  email: z.string(),
+  riotAccount: z
+    .object({
+      riotId: z.string(),
+      platform: z.string(),
+      verified: z.boolean(),
+      verificationMethod: z.enum(['ICON', 'ADMIN', 'RSO']).nullable(),
+    })
+    .nullable(),
+});
+export type AdminUser = z.infer<typeof adminUserSchema>;
+
+/** Response of GET /v1/admin/users: at most 20 matches, by username. */
+export const adminUserListResponseSchema = z.object({ users: z.array(adminUserSchema) });
+export type AdminUserListResponse = z.infer<typeof adminUserListResponseSchema>;
