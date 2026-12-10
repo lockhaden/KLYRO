@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "concurrently --raw --kill-others-on-fail \"turbo run dev\" \"node scripts/dev-banner.mjs\"",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
@@ -20,6 +20,7 @@
     "db:down": "docker compose down"
   },
   "devDependencies": {
+    "concurrently": "^10.1.0",
     "prettier": "^3.0.0",
     "turbo": "^2.11.0",
     "typescript": "^7.0.2"
