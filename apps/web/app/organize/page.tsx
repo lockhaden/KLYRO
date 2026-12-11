@@ -97,7 +97,7 @@ export default function OrganizePage() {
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-bold uppercase">Needs your attention</h2>
+        <h2 className="text-xl font-bold">Needs your attention</h2>
         {todo.length === 0 ? (
           <p className="panel p-5 text-muted">
             Nothing to do right now.{' '}
@@ -117,7 +117,7 @@ export default function OrganizePage() {
 
       {finished.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-bold uppercase">Finished</h2>
+          <h2 className="text-xl font-bold">Finished</h2>
           <ul className="flex flex-col divide-y divide-border panel">
             {finished.map((t) => (
               <li
@@ -148,7 +148,6 @@ function Shell({ children }: { children: React.ReactNode }) {
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Organizer</p>
           <h1 className="text-4xl font-bold">Organize</h1>
           <p className="text-sm text-muted">
             Your events, what is happening now, and what to do next.
@@ -252,10 +251,7 @@ function TodoCard({ t, now, reload }: { t: ManagedTournament; now: number; reloa
         <button onClick={run} disabled={pending} className="btn-primary">
           {pending ? 'Working…' : ACTION_LABELS[action]}
         </button>
-        <a
-          href={`/tournaments/${t.id}`}
-          className="px-1 font-display text-xs font-semibold tracking-widest text-muted uppercase hover:text-foreground"
-        >
+        <a href={`/tournaments/${t.id}`} className="px-1 text-sm text-muted hover:text-foreground">
           Open
         </a>
       </div>

@@ -6,7 +6,7 @@ export default function NotFound() {
       <LogoMark className="size-14" />
       <p className="eyebrow">Error 404</p>
       <h1 className="text-5xl font-bold">
-        Out of <span className="text-gradient">bounds</span>
+        Out of <span className="text-primary">bounds</span>
       </h1>
       <p className="text-muted">This page does not exist, or it has moved.</p>
       <div className="flex flex-wrap justify-center gap-3">

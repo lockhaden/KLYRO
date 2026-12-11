@@ -14,9 +14,9 @@ export function SiteHeader() {
       <a
         href={href}
         aria-current={active ? 'page' : undefined}
-        className={`relative flex h-full items-center font-display text-[13px] font-semibold tracking-widest uppercase transition hover:text-foreground ${
+        className={`relative flex h-full items-center font-display text-[15px] font-semibold transition hover:text-foreground ${
           active
-            ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary after:shadow-[0_0_12px_rgb(139_92_246)]'
+            ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary'
             : 'text-muted'
         }`}
       >
@@ -25,7 +25,7 @@ export function SiteHeader() {
     );
   };
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/75 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-border bg-background">
       <nav className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:gap-8 sm:px-6">
         <Wordmark />
         <div className="hidden h-full items-center gap-7 sm:flex">
@@ -52,7 +52,7 @@ export function SiteHeader() {
               <span className="hidden h-full items-center sm:flex">
                 {link('/login', 'Sign in')}
               </span>
-              <a href="/signup" className="btn-primary !px-4 !py-2 !text-xs">
+              <a href="/signup" className="btn-primary !px-4 !py-2">
                 Sign up
               </a>
             </>

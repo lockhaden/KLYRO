@@ -27,7 +27,7 @@ export const STATUS_LABELS: Record<TournamentStatus, string> = {
 export const STATUS_STYLES: Record<TournamentStatus, string> = {
   DRAFT: 'border-border text-muted',
   REGISTRATION: 'border-secondary/50 bg-secondary/10 text-secondary',
-  CHECK_IN: 'border-warning/50 bg-warning/10 text-warning',
+  CHECK_IN: 'border-primary/50 bg-primary/10 text-primary',
   LIVE: 'border-rose-500/60 bg-rose-500/15 text-rose-300',
   COMPLETED: 'border-success/40 bg-success/10 text-success',
   CANCELLED: 'border-border text-muted line-through',

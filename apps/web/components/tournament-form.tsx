@@ -161,9 +161,7 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
       <fieldset className="flex flex-col gap-4 panel p-5">
-        <legend className="bg-background px-2 font-display text-sm font-bold tracking-widest uppercase">
-          Event
-        </legend>
+        <legend className="bg-background px-2 font-display text-base font-bold">Event</legend>
         <Labeled label="Name" errors={errors('name')}>
           <input
             className={inputClass}
@@ -250,9 +248,7 @@ export function TournamentForm({ existing }: { existing?: TournamentDetail }) {
       </fieldset>
 
       <fieldset className="flex flex-col gap-4 panel p-5">
-        <legend className="bg-background px-2 font-display text-sm font-bold tracking-widest uppercase">
-          Format
-        </legend>
+        <legend className="bg-background px-2 font-display text-base font-bold">Format</legend>
         {existing && existing.registeredCount > 0 && (
           <p className="text-sm text-warning">
             Players have already registered. Tell them if you change the format.

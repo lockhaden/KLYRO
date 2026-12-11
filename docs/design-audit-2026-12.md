@@ -147,3 +147,12 @@ packages/ui/src/tokens.css
   WARN 74 :6 default Tailwind palette #8b5cf6 on --color-primary | fix: Mix the colour for this page in OKLCH; a stock swatch is the AI look
 sloplint: 52 FAIL, 4 REFLEX, 11 WARN across 31 file(s).
 ```
+
+## Follow-up: restyle (December 2026)
+
+A restyle at "keep the layout" depth addressed most findings. Lint after: 4 FAIL, 1 REFLEX, 2 WARN, down from 52 / 4 / 11. What remains is deliberate: the uppercase wordmark and hero headings (brand), the `first-letter:uppercase` pills (a false positive), the empty `–` option in the placement picker, and no Hallmark CSS stamp.
+
+- One anchor hue: TFT gold (`oklch(0.82 0.13 82)`) replaces the stock violet, with neutral ink surfaces and a cool blue kept only for info badges. Errors moved to a coral red so they no longer share gold's hue.
+- Barlow replaces Inter for body text; Chakra Petch stays for display.
+- Gradients, glows, blurred orbs, the glass header and gradient text are gone. The logo and favicon are solid gold.
+- Eyebrows were removed or turned into plain muted text. Labels, nav, tabs, buttons, table heads and badges are sentence case.

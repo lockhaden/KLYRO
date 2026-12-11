@@ -52,20 +52,16 @@ export default function BetaPage() {
   return (
     <main className="flex flex-col">
       <section className="relative overflow-hidden border-b border-border">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -top-48 left-1/2 h-[36rem] w-[70rem] -translate-x-1/2 rounded-full bg-primary/20 blur-3xl"
-        />
         <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-8 px-6 py-20 text-center sm:py-28">
-          <LogoMark className="size-16 drop-shadow-[0_0_24px_rgb(139_92_246_/_0.6)]" />
-          <p className="eyebrow inline-flex items-center gap-2 border border-secondary/40 bg-secondary/10 px-3 py-1.5">
-            <span className="live-dot text-secondary" />
+          <LogoMark className="size-16" />
+          <p className="inline-flex items-center gap-2 border border-primary/40 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
+            <span className="live-dot" />
             Closed beta
           </p>
           <h1 className="text-5xl leading-[0.95] font-bold sm:text-7xl">
             The arena
             <br />
-            <span className="text-gradient">opens soon.</span>
+            <span className="text-primary">opens soon.</span>
           </h1>
           <p className="max-w-2xl text-lg leading-relaxed text-muted">
             Tacticians Arena is a competition platform for Teamfight Tactics and League of Legends.
@@ -73,7 +69,7 @@ export default function BetaPage() {
           </p>
 
           <div className="flex flex-col items-center gap-4">
-            <p className="font-display text-sm font-semibold tracking-[0.2em] uppercase">
+            <p className="font-display text-lg font-semibold">
               <LocalTime iso={BETA_NIGHT} fallback="Saturday 16 January 2027, 19:00 Sofia time" />
             </p>
             <Countdown target={night.toISOString()} />
@@ -102,8 +98,7 @@ export default function BetaPage() {
       </section>
 
       <section id="channels" className="mx-auto w-full max-w-6xl scroll-mt-24 px-6 pb-8">
-        <p className="eyebrow">Stay in the loop</p>
-        <h2 className="mt-3 text-3xl font-bold uppercase">Find us</h2>
+        <h2 className="text-3xl font-bold">Find us</h2>
         <p className="mt-2 max-w-2xl text-muted">
           Invites and beta news are shared through our channels. Follow along for results and
           highlights.
@@ -116,12 +111,10 @@ export default function BetaPage() {
                   <path d={ICONS[c.icon]} />
                 </svg>
                 <span className="flex min-w-0 flex-col gap-1">
-                  <span className="font-display text-lg font-semibold uppercase">{c.name}</span>
+                  <span className="font-display text-lg font-semibold">{c.name}</span>
                   <span className="text-sm text-muted">{c.blurb}</span>
                 </span>
-                <span className="ml-auto font-display text-[11px] font-semibold tracking-widest text-muted uppercase">
-                  {c.href ? '→' : 'Soon'}
-                </span>
+                <span className="ml-auto text-sm text-muted">{c.href ? 'Open' : 'Soon'}</span>
               </>
             );
             return (

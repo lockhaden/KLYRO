@@ -13,7 +13,7 @@ export function Countdown({ target }: { target: string }) {
 
   const left = now === null ? null : Math.max(0, new Date(target).getTime() - now);
   if (left === 0) {
-    return <p className="font-display text-3xl font-bold text-secondary uppercase">Live now</p>;
+    return <p className="font-display text-3xl font-bold text-primary">Live now</p>;
   }
   const parts: Array<[string, number | null]> = [
     ['Days', left === null ? null : Math.floor(left / 86_400_000)],

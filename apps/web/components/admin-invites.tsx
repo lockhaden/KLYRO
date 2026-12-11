@@ -54,7 +54,7 @@ export function AdminInvites() {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold uppercase">Invite codes</h2>
+      <h2 className="text-xl font-bold">Invite codes</h2>
       <form
         onSubmit={create}
         className="grid gap-3 panel p-5 sm:grid-cols-5 sm:items-end"

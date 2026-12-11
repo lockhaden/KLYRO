@@ -29,7 +29,7 @@ function useAction() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-4 panel p-5">
-      <h2 className="text-base font-bold tracking-wider uppercase">{title}</h2>
+      <h2 className="text-lg font-bold">{title}</h2>
       {children}
     </section>
   );
@@ -62,7 +62,6 @@ export default function ProfilePage() {
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-6 py-12">
       <header className="flex items-center justify-between">
         <div>
-          <p className="eyebrow">Player profile</p>
           <h1 className="text-4xl font-bold">{me.username}</h1>
           <p className="text-sm text-muted">
             {me.roles.map((r) => r.charAt(0) + r.slice(1).toLowerCase()).join(' · ')}

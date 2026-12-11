@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Chakra_Petch, Geist_Mono, Inter } from 'next/font/google';
+import { Barlow, Chakra_Petch, Geist_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { LogoMark } from '@/components/brand';
 import { FeedbackLink } from '@/components/feedback-link';
@@ -8,7 +8,11 @@ import './globals.css';
 
 const LEGAL_SITE = 'https://lockhaden.github.io/tacticians-arena-site';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+const barlow = Barlow({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-barlow',
+});
 const chakra = Chakra_Petch({
   subsets: ['latin'],
   weight: ['500', '600', '700'],
@@ -23,7 +27,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${chakra.variable} ${mono.variable}`}>
+    <html lang="en" className={`${barlow.variable} ${chakra.variable} ${mono.variable}`}>
       <body className="flex min-h-screen flex-col antialiased">
         <SiteHeader />
         <div className="flex-1">{children}</div>
@@ -33,13 +37,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <div className="flex items-center gap-3">
                 <LogoMark className="size-7" />
                 <div>
-                  <p className="font-display text-sm font-bold tracking-[0.18em] uppercase">
-                    Tacticians Arena
-                  </p>
+                  <p className="font-display text-sm font-bold">Tacticians Arena</p>
                   <p className="text-xs text-muted">Compete Beyond Ranked.</p>
                 </div>
               </div>
-              <nav className="flex gap-6 font-display text-xs font-semibold tracking-widest text-muted uppercase">
+              <nav className="flex gap-6 text-sm text-muted">
                 <a className="hover:text-foreground" href="/tournaments">
                   Tournaments
                 </a>

@@ -52,7 +52,7 @@ export function AdminPlayers() {
 
   return (
     <section id="players" className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold uppercase">Players</h2>
+      <h2 className="text-xl font-bold">Players</h2>
       <form
         onSubmit={onSubmit}
         className="flex flex-col gap-3 panel p-5 sm:flex-row sm:items-end"

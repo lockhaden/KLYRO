@@ -44,12 +44,9 @@ export function NextEvents() {
   return (
     <div className="panel clip-corner flex flex-col">
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
-        <p className="eyebrow">Next up</p>
-        <a
-          href="/tournaments"
-          className="font-display text-xs font-semibold tracking-widest text-muted uppercase hover:text-foreground"
-        >
-          All events →
+        <h2 className="font-display text-lg font-bold">Next up</h2>
+        <a href="/tournaments" className="text-sm text-muted hover:text-foreground">
+          See all events
         </a>
       </div>
       {list === null && <p className="px-5 py-6 text-sm text-muted">Loading events…</p>}

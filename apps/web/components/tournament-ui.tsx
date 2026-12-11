@@ -7,7 +7,7 @@ import { STATUS_LABELS, STATUS_STYLES } from '@/lib/tournaments';
 export function StatusBadge({ status }: { status: TournamentStatus }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 border px-2.5 py-1 font-display text-[11px] font-semibold tracking-widest uppercase clip-corner-sm ${STATUS_STYLES[status]}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 border px-2.5 py-0.5 text-xs font-semibold clip-corner-sm ${STATUS_STYLES[status]}`}
     >
       {status === 'LIVE' ? (
         <span className="live-dot" />
@@ -32,7 +32,7 @@ export function Panel({
     <section className="panel flex flex-col gap-4 p-5">
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {title && <h2 className="text-base font-bold tracking-wider uppercase">{title}</h2>}
+          {title && <h2 className="text-lg font-bold">{title}</h2>}
           {actions}
         </div>
       )}
@@ -61,7 +61,7 @@ export function Pill({
   }[tone];
   return (
     <span
-      className={`inline-block border px-2 py-0.5 font-display text-[10px] font-semibold tracking-widest uppercase ${styles}`}
+      className={`inline-block border px-2 py-0.5 text-xs font-medium first-letter:uppercase ${styles}`}
     >
       {children}
     </span>
@@ -72,9 +72,7 @@ export function Pill({
 export function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1 border-l border-border pl-4">
-      <span className="font-display text-[11px] font-semibold tracking-[0.2em] text-muted uppercase">
-        {label}
-      </span>
+      <span className="text-sm text-muted">{label}</span>
       <span className="font-display text-lg font-semibold">{children}</span>
     </div>
   );
@@ -85,21 +83,18 @@ export function SeatBar({ taken, max }: { taken: number; max: number }) {
   const pct = Math.min(100, Math.round((taken / Math.max(1, max)) * 100));
   return (
     <div className="h-1 w-full bg-border" aria-hidden>
-      <div
-        className="h-full bg-gradient-to-r from-primary to-secondary shadow-[0_0_10px_rgb(139_92_246_/_0.7)]"
-        style={{ width: `${pct}%` }}
-      />
+      <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
     </div>
   );
 }
 
-/** Coloured placement chip: gold for 1st, violet for the rest of the top 4. */
+/** Placement chip: solid gold for 1st, outlined gold for the rest of the top 4. */
 export function PlaceChip({ place, children }: { place: number; children: ReactNode }) {
   const style =
     place === 1
-      ? 'bg-amber-400/15 text-amber-300 border-amber-400/40'
+      ? 'bg-primary text-on-primary border-primary'
       : place <= 4
-        ? 'bg-primary/15 text-violet-200 border-primary/40'
+        ? 'bg-transparent text-primary border-primary/50'
         : 'bg-transparent text-muted border-border';
   return (
     <span
