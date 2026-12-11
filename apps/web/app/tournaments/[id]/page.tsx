@@ -505,7 +505,7 @@ function Lobbies({ t, reload }: { t: TournamentDetail; reload: () => void }) {
       </p>
     );
   }
-  const games = [...t.games].reverse();
+  const games = t.games.toReversed();
   return (
     <div className="flex flex-col gap-8">
       {games.map((g) => (
@@ -548,7 +548,7 @@ function LobbyCard({
   const fillers = TFT_LOBBY_SEATS - lobby.entrants.length;
 
   const rows = lobby.result
-    ? [...lobby.entrants].sort(
+    ? lobby.entrants.toSorted(
         (a, b) => (lobby.result!.counted[a] ?? 99) - (lobby.result!.counted[b] ?? 99),
       )
     : lobby.entrants;
@@ -762,8 +762,8 @@ function describe(data: unknown): string {
   if (typeof d.game === 'number' && typeof d.lobby === 'number') {
     const after =
       (d.after as Array<{ username: string | null; placement?: number; noShow?: boolean }>) ?? [];
-    const list = [...after]
-      .sort((a, b) => (a.placement ?? 99) - (b.placement ?? 99))
+    const list = after
+      .toSorted((a, b) => (a.placement ?? 99) - (b.placement ?? 99))
       .map((p) => `${p.username ?? '?'} ${p.noShow ? 'no-show' : ordinal(p.placement ?? 0)}`)
       .join(', ');
     return ` · game ${d.game}, lobby ${d.lobby}: ${list}`;
