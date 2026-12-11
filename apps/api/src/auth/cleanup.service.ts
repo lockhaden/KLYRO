@@ -12,7 +12,7 @@ import { PRISMA } from '../prisma/prisma.module';
 /** First run a minute after start: the API restarts daily while Riot keys are dev keys. */
 const FIRST_RUN_DELAY_MS = 60_000;
 
-/** Deletes expired sessions and emailed-link tokens, once at start and then every day. */
+/** Deletes expired sessions, emailed-link tokens and unfinished Google sign-ups, once at start and then every day. */
 @Injectable()
 export class CleanupService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('Cleanup');
@@ -46,6 +46,8 @@ export class CleanupService implements OnModuleInit, OnModuleDestroy {
       this.prisma.session.deleteMany({ where: expired }),
       this.prisma.emailVerificationToken.deleteMany({ where: expired }),
       this.prisma.passwordResetToken.deleteMany({ where: expired }),
+      // Google sign-ups abandoned before a username was picked.
+      this.prisma.pendingExternalSignup.deleteMany({ where: expired }),
     ]);
     const counts = {
       sessions: sessions.count,

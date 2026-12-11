@@ -27,6 +27,8 @@ x-api-env: &api-env
   # Closed beta: sign-up needs an invite code unless set to open.
   SIGNUP_MODE: ${SIGNUP_MODE:-invite}
   FEEDBACK_URL: ${FEEDBACK_URL:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
 
 # CA certificates for an outside database (sslrootcert=/certs/...).
 x-certs: &certs ./certs:/certs:ro

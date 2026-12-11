@@ -20,4 +20,12 @@ describe('loadConfig', () => {
     expect(loadConfig({ FEEDBACK_URL: 'javascript:alert(1)' }).feedbackUrl).toBeNull();
     expect(loadConfig({ FEEDBACK_URL: 'not a url' }).feedbackUrl).toBeNull();
   });
+
+  it('turns Google sign-in on only with both the client id and secret', () => {
+    expect(loadConfig({}).google).toBeNull();
+    expect(loadConfig({ GOOGLE_CLIENT_ID: 'id' }).google).toBeNull();
+    expect(
+      loadConfig({ GOOGLE_CLIENT_ID: ' id ', GOOGLE_CLIENT_SECRET: ' secret ' }).google,
+    ).toEqual({ clientId: 'id', clientSecret: 'secret' });
+  });
 });

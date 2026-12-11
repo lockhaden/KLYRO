@@ -9,5 +9,7 @@ export const publicConfigSchema = z.object({
   signupMode: z.enum(SIGNUP_MODES),
   /** Where players report problems (FEEDBACK_URL); null hides the footer link. */
   feedbackUrl: z.string().nullable(),
+  /** "Continue with Google" is shown only when the server has Google OAuth set up. */
+  googleSignIn: z.boolean(),
 });
 export type PublicConfig = z.infer<typeof publicConfigSchema>;

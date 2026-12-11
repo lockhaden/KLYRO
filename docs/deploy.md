@@ -52,6 +52,18 @@ Sign-up is invite-only by default (`SIGNUP_MODE=invite`). To create the first ad
 
 After that, admins make invite codes on **Organize**.
 
+### Google sign-in (optional)
+
+Without these settings the "Continue with Google" button is hidden and email sign-up works as before.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project (for example "Tacticians Arena").
+2. **Google Auth Platform → Branding**: app name Tacticians Arena, support email, home page `https://<your domain>`, privacy policy and terms links, and `<your domain>` as an authorized domain.
+3. **Audience**: user type External, then **Publish app** so anyone can sign in, not only test users. The app asks only for `openid` and `email`, which need no Google review.
+4. **Clients → Create client**: type Web application. Authorized JavaScript origin `https://<your domain>`; authorized redirect URI `https://<your domain>/api/v1/auth/google/callback`. For local testing add `http://localhost:3000` and `http://localhost:3000/api/v1/auth/google/callback` too.
+5. Put the client ID and secret in `deploy/.env.production` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then `arena up`.
+
+Google sign-up follows `SIGNUP_MODE`: in invite mode a new player still needs a code. A Google account whose email matches an existing account is linked to it on first use (only when Google has verified the email), and the owner gets an email about it.
+
 To type `arena up` instead of `./deploy/arena.sh up`, add an alias once:
 
 ```bash

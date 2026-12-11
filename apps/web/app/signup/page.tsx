@@ -3,6 +3,7 @@
 import type { ErrorResponse } from '@tacticians-arena/contracts';
 import { useState, type FormEvent } from 'react';
 import { AuthCard, Button, Field, FormError, Notice, formValues } from '@/components/form';
+import { GoogleSignInButton } from '@/components/google-sign-in';
 import { api } from '@/lib/api';
 import { usePublicConfig } from '@/lib/config';
 import { useRedirectIfSignedIn } from '@/lib/tournaments';
@@ -13,6 +14,10 @@ export default function SignUpPage() {
   const [pending, setPending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const inviteOnly = usePublicConfig()?.signupMode === 'invite';
+  const inviteFromLink =
+    typeof window === 'undefined'
+      ? undefined
+      : (new URLSearchParams(window.location.search).get('invite') ?? undefined);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +52,7 @@ export default function SignUpPage() {
 
   return (
     <AuthCard title="Create your account">
+      <GoogleSignInButton invite={inviteFromLink} />
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         {inviteOnly && (
           <Field
@@ -54,11 +60,7 @@ export default function SignUpPage() {
             name="inviteCode"
             autoComplete="off"
             required
-            defaultValue={
-              typeof window === 'undefined'
-                ? undefined
-                : (new URLSearchParams(window.location.search).get('invite') ?? undefined)
-            }
+            defaultValue={inviteFromLink}
             hint="Sign-up is invite-only during the beta."
             error={error}
           />

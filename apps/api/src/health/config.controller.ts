@@ -9,6 +9,10 @@ export class ConfigController {
 
   @Get()
   get(): PublicConfig {
-    return { signupMode: this.config.signupMode, feedbackUrl: this.config.feedbackUrl };
+    return {
+      signupMode: this.config.signupMode,
+      feedbackUrl: this.config.feedbackUrl,
+      googleSignIn: this.config.google !== null,
+    };
   }
 }
