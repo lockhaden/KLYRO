@@ -91,7 +91,7 @@ function CurrentGame({
   const total = game.lobbies.length;
   const label = gameLabel(t.config, game);
   // Waiting lobbies first, so the next one to enter is always at the top.
-  const ordered = [...game.lobbies].sort(
+  const ordered = game.lobbies.toSorted(
     (a, b) => Number(a.result !== null) - Number(b.result !== null) || a.index - b.index,
   );
 
@@ -166,7 +166,7 @@ function LobbyEntry({
   const title = game.isFinal ? 'Final lobby' : `Lobby ${lobby.index + 1}`;
 
   if (lobby.result && !editing) {
-    const rows = [...lobby.entrants].sort(
+    const rows = lobby.entrants.toSorted(
       (a, b) => (lobby.result!.counted[a] ?? 99) - (lobby.result!.counted[b] ?? 99),
     );
     return (
