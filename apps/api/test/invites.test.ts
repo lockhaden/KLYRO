@@ -56,10 +56,12 @@ describe.skipIf(!dbUrl)('invite-only sign-up (database)', () => {
     expect((await new Client(h.baseUrl).call('GET', '/config')).body).toEqual({
       signupMode: 'invite',
       feedbackUrl: null,
+      googleSignIn: false,
     });
     expect((await new Client(open.baseUrl).call('GET', '/config')).body).toEqual({
       signupMode: 'open',
       feedbackUrl: null,
+      googleSignIn: false,
     });
   });
 

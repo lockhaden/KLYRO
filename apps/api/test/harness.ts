@@ -11,6 +11,7 @@ import { PICK_INDEX } from '../src/riot/riot-verification.service';
 import { FakeRiotClient } from './fake-riot';
 import { SESSION_COOKIE, hashToken, newToken } from '../src/auth/tokens';
 import { PRISMA } from '../src/prisma/prisma.module';
+import { GOOGLE_CLIENT, type GoogleClient } from '../src/auth/google';
 
 /**
  * A verified user with a live session, created straight in the database: much
@@ -61,6 +62,8 @@ export async function startApp(
   riot: RiotClient = new FakeRiotClient(),
   /** The app's own database client, e.g. one that counts queries. */
   appPrisma?: PrismaClient,
+  /** Stands in for Google's token endpoint. */
+  google?: GoogleClient,
 ): Promise<Harness> {
   const config: AppConfig = {
     ...loadConfig({}),
@@ -79,6 +82,7 @@ export async function startApp(
     // Always the first allowed icon, so tests know which one is asked for.
     .overrideProvider(PICK_INDEX)
     .useValue(() => 0);
+  if (google) builder = builder.overrideProvider(GOOGLE_CLIENT).useValue(google);
   if (appPrisma) builder = builder.overrideProvider(PRISMA).useValue(appPrisma);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
@@ -98,7 +102,9 @@ export async function startApp(
       await app.close();
     },
     async reset() {
-      await prisma.$executeRawUnsafe('TRUNCATE TABLE users, riot_tft_matches CASCADE');
+      await prisma.$executeRawUnsafe(
+        'TRUNCATE TABLE users, riot_tft_matches, pending_external_signups CASCADE',
+      );
       mail.outbox.length = 0;
       if (riot instanceof FakeRiotClient) riot.clear();
     },

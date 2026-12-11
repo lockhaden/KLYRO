@@ -72,6 +72,32 @@ export const registerRequestSchema = z.object({
 });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 
+/** POST /v1/auth/google/complete: finishes a Google sign-up after the Google step. */
+export const googleSignupRequestSchema = z.object({
+  username: usernameSchema,
+  acceptTerms: z.literal(true, { message: 'You need to accept the terms to sign up.' }),
+  /** Needed while sign-up is invite-only (GET /v1/config). */
+  inviteCode: z.string().trim().max(64).optional(),
+});
+export type GoogleSignupRequest = z.infer<typeof googleSignupRequestSchema>;
+
+/** GET /v1/auth/google/pending: the Google sign-up waiting for a username. */
+export const pendingGoogleSignupSchema = z.object({ email: z.string() });
+export type PendingGoogleSignup = z.infer<typeof pendingGoogleSignupSchema>;
+
+/**
+ * Codes the Google sign-in redirects back to /login?error= with. The web app
+ * turns them into messages.
+ */
+export const GOOGLE_SIGN_IN_ERRORS = [
+  'google_off',
+  'google_cancelled',
+  'google_failed',
+  'google_email_unverified',
+  'google_account_mismatch',
+] as const;
+export type GoogleSignInError = (typeof GOOGLE_SIGN_IN_ERRORS)[number];
+
 export const loginRequestSchema = z.object({
   email: emailSchema,
   // No length rules on login: old passwords stay valid if the rules change.

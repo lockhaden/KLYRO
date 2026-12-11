@@ -32,6 +32,8 @@ export interface AppConfig {
   feedbackUrl: string | null;
   /** Caps of the Riot app key (the limiter stays a little under them). */
   riotRateLimits: RateLimit[];
+  /** Google OAuth client for "Continue with Google"; null hides the option. */
+  google: { clientId: string; clientSecret: string } | null;
   /** How often expired sessions and link tokens are deleted; 0 turns it off. */
   cleanupIntervalMs: number;
 }
@@ -76,6 +78,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     signupMode: (env.SIGNUP_MODE || 'open').trim().toLowerCase() === 'open' ? 'open' : 'invite',
     feedbackUrl: webLink(env.FEEDBACK_URL),
     riotRateLimits: parseRateLimits(env.RIOT_APP_RATE_LIMITS) ?? DEFAULT_RIOT_RATE_LIMITS,
+    google:
+      env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim()
+        ? { clientId: env.GOOGLE_CLIENT_ID.trim(), clientSecret: env.GOOGLE_CLIENT_SECRET.trim() }
+        : null,
     cleanupIntervalMs: Number(env.CLEANUP_INTERVAL_HOURS ?? 24) * 3_600_000,
   };
 }
